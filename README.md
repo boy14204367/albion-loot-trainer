@@ -2,7 +2,7 @@
 
 面向 **Albion Online** 玩家的纯前端高速拾取定位与防手抖肌肉记忆训练器，复刻游戏内 `Shift + 左键单击` 拾取、20px 圆形拖动判定、4 列网格布局、真实死亡碎率与滚动动画。
 
-> 线上版本可通过 GitHub Pages 直接打开浏览器开练（免下载）；离线玩家也可从右侧 **Releases** 下载 `.zip` 压缩包本地运行。
+> **在线游玩**：[https://boy14204367.github.io/albion-loot-trainer/](https://boy14204367.github.io/albion-loot-trainer/)（通过 GitHub Pages 直接打开浏览器开练，免下载）；离线玩家也可从右侧 [**Releases**](https://github.com/boy14204367/albion-loot-trainer/releases) 下载 `.zip` 压缩包本地运行。
 
 ## 核心特性
 - **精确 20px 圆形拖动判定**：基于 1080p 60fps 实机录屏四方向逐帧校准，按住左键微移超过 `20px`（支持 `4~28px` 校准与 HUD 缩放联动）即触发拖动，未超阈值松手判定为快速拾取；滑手误拖时可显示红色位移矢量与偏移像素/按压耗时。
