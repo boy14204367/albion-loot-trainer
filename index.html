@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>阿尔比恩抢包模拟器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- 顶部极简训练控制台 & 实时统计 -->
+  <header class="top-bar">
+    <div class="tb-brand">
+      <div class="tb-emblem" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="30" height="30">
+          <defs>
+            <linearGradient id="emb-gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff1c4" />
+              <stop offset="0.5" stop-color="#e6b04a" />
+              <stop offset="1" stop-color="#8a5418" />
+            </linearGradient>
+          </defs>
+          <path d="M14 9h12l-3 5c6 2 10 8 10 14 0 5-5 8-13 8S7 33 7 28c0-6 4-12 10-14z" fill="url(#emb-gold)" stroke="#2a1606" stroke-width="1.6" stroke-linejoin="round" />
+          <path d="M15 14h10" stroke="#2a1606" stroke-width="1.6" stroke-linecap="round" />
+          <text x="20" y="30" text-anchor="middle" font-size="11" font-weight="900" fill="#3a2208" font-family="Cinzel, serif">$</text>
+        </svg>
+      </div>
+      <div class="tb-title-wrap">
+        <h1 class="brand-tag brand-title" data-text="阿尔比恩抢包模拟器">阿尔比恩抢包模拟器</h1>
+        <div class="brand-sub">Albion · Loot Trainer</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <select id="ctrl-mode" class="hud-select" title="模式">
+        <option value="pvp">抢包 (PVP 40%碎率)</option>
+        <option value="chest">抢箱子 (PVE 宝箱)</option>
+      </select>
+      <select id="ctrl-profile" class="hud-select" title="敌人画像">
+        <option value="mixed">实战随机混合</option>
+        <option value="solo_1v1">1v1 独狼 (10~28格)</option>
+        <option value="group_7v7">7v7 / 小规模 (18~44格)</option>
+        <option value="hauler_budget">（抓鸡）平民运货佬 (32~80格)</option>
+        <option value="hauler_gucci">（抓鸡）土豪运货佬 (44~80格)</option>
+      </select>
+      <select id="ctrl-drill" class="hud-select" title="练习赛制">
+        <option value="endless">无限连刷</option>
+        <option value="manual">手动刷新</option>
+      </select>
+      <span class="tb-divider" aria-hidden="true"></span>
+      <button id="btn-next-bag" class="ao-pill" title="快捷键 Space"><span data-i18n="btnNextBag">换一包</span><kbd>Space</kbd></button>
+      <button id="btn-pause" class="ao-pill" title="快捷键 P">暂停</button>
+      <button id="btn-clear-bp" class="ao-pill" title="快捷键 C">清背包</button>
+      <button id="btn-reset-session" class="ao-pill" title="快捷键 R">重置</button>
+    </div>
+
+    <div class="top-actions">
+      <a id="btn-catalog" href="catalog.html" target="_blank" class="ao-round" title="物品图鉴库" aria-label="物品图鉴库">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z M12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+      </a>
+      <button id="btn-lang" class="ao-round ao-lang-btn" title="Switch to English" aria-label="Switch to English">EN</button>
+      <button id="btn-settings" class="ao-round" title="设置" aria-label="设置">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" fill-rule="evenodd" d="M10.1 2.2h3.8l.55 2.45c.46.15.9.34 1.32.56l2.15-1.36 2.68 2.68-1.36 2.15c.22.42.41.86.56 1.32l2.45.55v3.8l-2.45.55c-.15.46-.34.9-.56 1.32l1.36 2.15-2.68 2.68-2.15-1.36c-.42.22-.86.41-1.32.56l-.55 2.45h-3.8l-.55-2.45c-.46-.15-.9-.34-1.32-.56l-2.15 1.36-2.68-2.68 1.36-2.15a7.3 7.3 0 0 1-.56-1.32L2.2 13.9v-3.8l2.45-.55c.15-.46.34-.9.56-1.32L3.85 6.08 6.53 3.4l2.15 1.36c.42-.22.86-.41 1.32-.56l.1-.03zm1.9 6.3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" clip-rule="evenodd" /></svg>
+      </button>
+      <button id="btn-fullscreen" class="ao-round" title="全屏 (F)" aria-label="全屏">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 底部 HUD 统计条（仿游戏技能栏金属底板） -->
+  <section class="hud-stats" aria-label="练习统计">
+    <div class="top-stats">
+      <div class="stat-pill"><span class="k" data-i18n="statSpeed">均速</span><b id="stat-speed">--</b></div>
+      <div class="stat-pill"><span class="k" data-i18n="statAcc">准确率</span><b id="stat-acc">100.0%</b></div>
+      <div id="pill-drift" class="stat-pill" title="点击按下到松开期间平均手抖微移像素 (阈值默认20px)">
+        <span class="k" data-i18n="statDrift">平均微移</span><b id="stat-drift">0.0 px</b>
+      </div>
+      <div class="stat-pill is-warn"><span class="k" data-i18n="statSlips">滑手误拖</span><b id="stat-slips">0</b></div>
+      <div class="stat-pill is-err"><span class="k" data-i18n="statTrash">误拾废品</span><b id="stat-trash">0</b></div>
+      <div id="pill-other-err" class="stat-pill" title="拖出框 / 漏按Shift / 点空">
+        <span class="k" data-i18n="statOther">出框/漏Shift/空</span><b id="stat-other-err">0/0/0</b>
+      </div>
+    </div>
+  </section>
+
+  <!-- 模拟游戏背景训练舞台 -->
+  <main id="arena-stage" class="arena-stage">
+    <div id="usage-hint" class="usage-hint">按住 <b>Shift + 左键单击</b> 拾取（移动超过 <b>20px</b> 即变拖动） · <b>Space</b> 换包 · <b>R</b> 重置 · <b>P</b> 暂停 · <b>C</b> 清背包 · <b>F</b> 全屏</div>
+
+    <!-- 中央拾取框 -->
+    <section id="loot-panel" class="parchment-panel loot-panel">
+      <div class="panel-header">
+        <div id="loot-avatar" class="loot-avatar">☠</div>
+        <div class="loot-title-wrap">
+          <div class="loot-kicker"><span data-i18n="lootKicker">掠夺</span> <span id="loot-profile-badge" class="profile-badge"></span></div>
+          <div id="loot-title" class="loot-title">Shyrastik</div>
+          <div id="loot-subtitle" class="loot-subtitle"></div>
+        </div>
+        <button id="btn-loot-close" class="albion-close-btn" title="关闭并切换下一包">✕</button>
+      </div>
+
+      <div class="loot-grid-viewport">
+        <div id="loot-scroll" class="grid-scroll loot-scroll">
+          <div id="loot-grid" class="inv-grid"></div>
+        </div>
+        <div id="loot-fade-mask" class="loot-fade-mask"></div>
+        <div class="albion-scrollbar">
+          <button id="loot-scroll-up" class="scroll-arrow is-up" aria-label="上滚"></button>
+          <div id="loot-track" class="scroll-track">
+            <div id="loot-thumb" class="scroll-thumb"></div>
+          </div>
+          <button id="loot-scroll-down" class="scroll-arrow is-down" aria-label="下滚"></button>
+        </div>
+      </div>
+
+      <div class="loot-footer">
+        <div class="market-value-box">
+          <div class="mv-label" data-i18n="mvLabel">估计市场价值:</div>
+          <div class="mv-row"><span class="silver-coin"></span><span id="loot-value">0</span></div>
+        </div>
+        <div class="take-all-wrap">
+          <span id="loot-action-note" class="loot-action-note">无法用于玩家战利品</span>
+          <button id="btn-take-all" class="albion-red-btn" data-i18n="btnTakeAll" disabled>全部拿取</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧背包栏 -->
+    <aside id="backpack-panel" class="parchment-panel backpack-panel">
+      <div class="bp-header">
+        <div class="bp-avatar">🛡</div>
+        <div class="bp-title-wrap">
+          <div class="bp-owner" data-i18n="bpOwner">冒险者 的</div>
+          <div class="bp-title-row">
+            <div class="bp-title" data-i18n="bpTitle">背包</div>
+          </div>
+        </div>
+        <button id="btn-bp-close" class="albion-close-btn" title="清空背包">✕</button>
+      </div>
+
+      <!-- 上半部自身纸娃娃装备栏 -->
+      <div id="bp-equip-section" class="bp-equip-section">
+        <div class="bp-paperdoll-grid">
+          <div class="bp-eq-slot" data-eq-slot="Bag"></div>
+          <div class="bp-eq-slot is-mid-col" data-eq-slot="Head"></div>
+          <div class="bp-eq-slot" data-eq-slot="Cape"></div>
+
+          <div class="bp-eq-slot" data-eq-slot="MainHand"></div>
+          <div class="bp-eq-slot is-mid-col" data-eq-slot="Armor"></div>
+          <div class="bp-eq-slot" data-eq-slot="OffHand"></div>
+
+          <div class="bp-eq-slot" data-eq-slot="Potion"></div>
+          <div class="bp-eq-slot is-mid-col" data-eq-slot="Shoes"></div>
+          <div class="bp-eq-slot" data-eq-slot="Food"></div>
+        </div>
+
+        <div class="bp-meta-row">
+          <div class="bp-currency-col">
+            <div class="bp-curr-item"><span class="gold-coin"></span><span>0</span></div>
+            <div class="bp-curr-item"><span class="silver-coin"></span><span>2.1 m</span></div>
+          </div>
+          <div class="bp-eq-slot is-mount" data-eq-slot="Mount"></div>
+          <div class="bp-extra-col">
+            <div class="bp-extra-tag" data-i18n="bpLoadoutTag">⚔ 配装模板</div>
+            <div class="bp-extra-tag" data-i18n="bpWardrobeTag">👔 衣橱</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 装备与物品栏分隔线 -->
+      <div class="bp-section-divider">
+        <span class="bp-divider-line"></span>
+        <button id="btn-toggle-equip" class="bp-collapse-btn" title="折叠/展开装备区">▲</button>
+      </div>
+
+      <div class="bp-grid-viewport">
+        <div id="backpack-scroll" class="grid-scroll bp-scroll">
+          <div id="backpack-grid" class="inv-grid"></div>
+        </div>
+        <div class="albion-scrollbar">
+          <button id="bp-scroll-up" class="scroll-arrow is-up" aria-label="上滚"></button>
+          <div id="bp-track" class="scroll-track">
+            <div id="bp-thumb" class="scroll-thumb"></div>
+          </div>
+          <button id="bp-scroll-down" class="scroll-arrow is-down" aria-label="下滚"></button>
+        </div>
+      </div>
+
+      <div class="bp-footer">
+        <div class="bp-footer-label" data-i18n="bpMvLabel">估计市价:</div>
+        <div class="bp-footer-val"><span class="silver-coin"></span><span id="backpack-value">0</span></div>
+      </div>
+    </aside>
+
+    <!-- 暂停磨砂遮罩 -->
+    <div id="pause-overlay" class="pause-overlay" role="dialog" aria-modal="true">
+      <div class="pause-card">
+        <div class="pause-title" data-i18n="pauseTitle">已暂停</div>
+        <div class="pause-sub" data-i18n="pauseSub">计时已冻结 · 按 P 或点击继续恢复练习</div>
+        <button id="btn-resume-overlay" class="albion-pill-btn" data-i18n="btnResume">继续</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 拖拽幽灵层 -->
+  <div id="drag-ghost" class="drag-ghost">
+    <img id="drag-ghost-img" src="" alt="" />
+    <span id="drag-ghost-count" class="item-count-text"></span>
+  </div>
+
+  <!-- 悬停 Tooltip -->
+  <div id="item-tooltip" class="item-tooltip"></div>
+
+  <!-- 微移矢量反馈 SVG 与浮动提示层 -->
+  <svg id="feedback-svg" class="feedback-svg"></svg>
+  <div id="toast-layer" class="toast-layer"></div>
+
+  <!-- 背包已满弹出警告 -->
+  <div id="bp-full-toast" class="bp-full-toast" role="alert">
+    <div class="bp-full-title" data-i18n="bpFullTitle">背包已满 (48/48)，无法拾取！</div>
+    <div class="bp-full-sub" data-i18n="bpFullSub">请将背包物品拖出销毁腾格，或按 C 清空背包</div>
+  </div>
+
+  <!-- 高仿销毁确认弹窗 -->
+  <div id="destroy-modal" class="modal-backdrop">
+    <div class="albion-destroy-dialog" role="dialog" aria-modal="true">
+      <div id="destroy-modal-text" class="destroy-title">确定摧毁"废品"物品?</div>
+      <div class="destroy-actions">
+        <button id="btn-destroy-yes" class="albion-pill-btn" data-i18n="btnYes">是</button>
+        <button id="btn-destroy-no" class="albion-pill-btn" data-i18n="btnNo">否</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置抽屉 -->
+  <aside id="settings-drawer" class="settings-drawer">
+    <div class="drawer-header">
+      <h3 data-i18n="drawerTitle">练习校准与参数</h3>
+      <button id="btn-close-settings" class="hud-btn" data-i18n="btnCloseSettings">关闭</button>
+    </div>
+    <div class="drawer-body">
+      <label class="set-row">
+        <span data-i18n="lblSetLang">界面语言 / Language</span>
+        <select id="set-lang" class="set-select">
+          <option value="zh">简体中文</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label class="set-row">
+        <span data-i18n="lblSetThreshold">拖动判定半径 (游戏实测 20px)</span>
+        <div class="set-ctrl">
+          <input id="set-threshold" type="range" min="4" max="28" step="1" />
+          <b id="val-threshold">20 px</b>
+        </div>
+      </label>
+      <label class="set-row">
+        <span data-i18n="lblSetScale">HUD 界面缩放 (匹配你的游戏设置)</span>
+        <div class="set-ctrl">
+          <input id="set-scale" type="range" min="0.7" max="1.3" step="0.05" />
+          <b id="val-scale">100%</b>
+        </div>
+      </label>
+      <label class="set-row">
+        <span data-i18n="lblSetTrash">抢包独立碎率 (游戏默认 40%)</span>
+        <div class="set-ctrl">
+          <input id="set-trash" type="range" min="0" max="0.7" step="0.05" />
+          <b id="val-trash">40%</b>
+        </div>
+      </label>
+      <label class="set-row">
+        <span data-i18n="lblSetVolume">音效音量</span>
+        <div class="set-ctrl">
+          <input id="set-volume" type="range" min="0" max="1" step="0.05" />
+          <b id="val-volume">85%</b>
+        </div>
+      </label>
+      <label class="set-check">
+        <input id="set-sound" type="checkbox" />
+        <span data-i18n="lblSetSound">开启原生拾取 / 拖动 / 销毁音效</span>
+      </label>
+      <label class="set-check">
+        <input id="set-vector" type="checkbox" />
+        <span data-i18n="lblSetVector">滑手误拖时显示红色位移矢量与 px 数值</span>
+      </label>
+      <label class="set-check">
+        <input id="set-tooltip" type="checkbox" />
+        <span data-i18n="lblSetTooltip">悬停显示物品名称与估值浮窗</span>
+      </label>
+    </div>
+  </aside>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

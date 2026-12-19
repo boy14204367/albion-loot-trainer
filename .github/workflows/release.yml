@@ -1,0 +1,55 @@
+name: Build Offline Release Zip
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=albion-loot-trainer-${TAG}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Package offline bundle
+        run: |
+          mkdir -p dist/albion-loot-trainer/scripts
+          cp index.html catalog.html start.bat README.md LICENSE dist/albion-loot-trainer/
+          cp scripts/serve.ps1 dist/albion-loot-trainer/scripts/
+          cp -r css js data assets dist/albion-loot-trainer/
+          (cd dist && zip -r "${{ steps.meta.outputs.zip_name }}" albion-loot-trainer)
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ZIP_PATH="dist/${{ steps.meta.outputs.zip_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_PATH" --clobber
+          else
+            gh release create "$TAG" "$ZIP_PATH" \
+              --title "阿尔比恩抢包模拟器 ${TAG}" \
+              --generate-notes
+          fi

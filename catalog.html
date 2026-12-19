@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="catalog-html">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>阿尔比恩抢包模拟器 - 全物品图鉴</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="catalog-body">
+  <header class="cat-header">
+    <div class="cat-header-left">
+      <a id="cat-back-link" href="index.html" class="hud-btn hud-link">← 返回阿尔比恩抢包模拟器</a>
+      <h1 id="cat-header-title">Albion 全物品图标与用途库</h1>
+      <span id="cat-count" class="cat-count">加载中...</span>
+    </div>
+    <div class="cat-header-right">
+      <button id="cat-lang-btn" class="hud-btn">EN</button>
+      <a id="cat-export-btn" href="data/albion-items-catalog.csv" download="albion-items-catalog.csv" class="hud-btn hud-link">导出全量 CSV</a>
+    </div>
+  </header>
+
+  <section class="cat-toolbar">
+    <input id="cat-search" type="search" placeholder="搜索中文名 / 英文名 / 物品ID / 用途关键词..." />
+    <select id="cat-category">
+      <option value="ALL">全部分类</option>
+    </select>
+    <select id="cat-tier">
+      <option value="ALL">全部等阶</option>
+      <option value="1">T1</option>
+      <option value="2">T2</option>
+      <option value="3">T3</option>
+      <option value="4">T4</option>
+      <option value="5">T5</option>
+      <option value="6">T6</option>
+      <option value="7">T7</option>
+      <option value="8">T8</option>
+      <option value="0">无阶/通用</option>
+    </select>
+    <select id="cat-enchant" title="预览附魔等级">
+      <option value="0">附魔 .0</option>
+      <option value="1">附魔 .1</option>
+      <option value="2">附魔 .2</option>
+      <option value="3">附魔 .3</option>
+      <option value="4">附魔 .4</option>
+    </select>
+    <select id="cat-quality" title="预览装备品质边框">
+      <option value="1">品质：普通</option>
+      <option value="2">品质：良好 (铁边)</option>
+      <option value="3">品质：卓著 (铜边)</option>
+      <option value="4">品质：杰出 (银边)</option>
+      <option value="5">品质：杰作 (金边)</option>
+    </select>
+  </section>
+
+  <main class="cat-main">
+    <div id="cat-grid" class="cat-grid"></div>
+    <div class="cat-more-wrap">
+      <button id="cat-load-more" class="hud-btn">加载更多</button>
+    </div>
+  </main>
+
+  <script type="module" src="js/catalog.js"></script>
+</body>
+</html>
