@@ -1,0 +1,3 @@
+[build]
+  publish = "_site"
+  command = "node -e \"const fs=require('fs');fs.rmSync('_site',{recursive:true,force:true});fs.mkdirSync('_site');for(const f of ['index.html','catalog.html','css','js','data','assets'])fs.cpSync(f,'_site/'+f,{recursive:true});\""
