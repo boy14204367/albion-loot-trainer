@@ -12,12 +12,15 @@ import { MetricsTracker } from "./metrics.js";
 
 const SETTINGS_KEY = "albion_loot_settings_v1";
 const BACKPACK_CAPACITY = 48; // 固定 4 列 x 12 行
+const TIME_LIMIT_STEPS = [3, 5, 10, 0];
 
 const DEFAULT_SETTINGS = {
   lang: "zh", // zh | en
   mode: "pvp", // pvp | chest
   profile: "mixed", // mixed | solo_1v1 | group_7v7 | hauler_budget | hauler_gucci
   drillMode: "endless", // endless | manual
+  timeLimitSec: 0, // 0(无限) | 3 | 5 | 10
+  autoClearBp: true,
   trashRate: 0.4,
   dragThresholdPx: 20,
   hudScale: 1.0,
@@ -92,6 +95,13 @@ class AlbionLootApp {
     this.draggingState = null; // { zone, index, item }
     this.pendingDestroy = null; // { zone, index, item }
     this.timerHandle = null;
+    this.roundLocked = false;
+    this.roundLockReason = null;
+    this.timedSessionArmed = false;
+    this.waitingMosaicClick = false;
+    this.autoNextTimer = null;
+    this.pendingAutoNextOnResume = false;
+    this.gradeBurstTimer = null;
 
     this.cacheDom();
     this.init();
@@ -102,6 +112,9 @@ class AlbionLootApp {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
       if (saved.profile === "group_5v5") saved.profile = "group_7v7";
       if (saved.drillMode !== "endless" && saved.drillMode !== "manual") saved.drillMode = "endless";
+      if (!TIME_LIMIT_STEPS.includes(Number(saved.timeLimitSec))) saved.timeLimitSec = 0;
+      else saved.timeLimitSec = Number(saved.timeLimitSec);
+      if (typeof saved.autoClearBp !== "boolean") saved.autoClearBp = true;
       if (saved.lang !== "zh" && saved.lang !== "en") saved.lang = "zh";
       delete saved.lootPanelPos;
       return { ...DEFAULT_SETTINGS, ...saved };
@@ -159,11 +172,28 @@ class AlbionLootApp {
     this.modeSelectEl = document.getElementById("ctrl-mode");
     this.profileSelectEl = document.getElementById("ctrl-profile");
     this.drillSelectEl = document.getElementById("ctrl-drill");
+    this.timeSliderEl = document.getElementById("ctrl-time-limit");
+    this.timeSliderThumbEl = document.getElementById("time-slider-thumb");
+    this.timeOptEls = Array.from(document.querySelectorAll("#ctrl-time-limit .ao-time-opt"));
+    this.lootTimerWrapEl = document.getElementById("loot-timer-wrap");
+    this.lootTimerFillEl = document.getElementById("loot-timer-fill");
+    this.lootTimerTextEl = document.getElementById("loot-timer-text");
+    this.lootLockBannerEl = document.getElementById("loot-lock-banner");
+    this.lootViewportEl = document.querySelector(".loot-grid-viewport");
+    this.mosaicGateEl = document.getElementById("loot-mosaic-gate");
+    this.mosaicSubEl = document.getElementById("mosaic-prompt-sub");
+    this.lblAutoClearEl = document.getElementById("lbl-auto-clear");
+    this.chkAutoClearEl = document.getElementById("chk-auto-clear");
+    this.hudStatsEl = document.querySelector(".hud-stats");
+    this.statGradeEl = document.getElementById("stat-grade");
+    this.gradeStageEl = document.getElementById("grade-stage");
     this.settingsDrawerEl = document.getElementById("settings-drawer");
     this.langBtnEl = document.getElementById("btn-lang");
     this.setLangEl = document.getElementById("set-lang");
 
+    this.statRoundSpeedEl = document.getElementById("stat-round-speed");
     this.statSpeedEl = document.getElementById("stat-speed");
+    this.statRoundAccEl = document.getElementById("stat-round-acc");
     this.statAccEl = document.getElementById("stat-acc");
     this.statDriftEl = document.getElementById("stat-drift");
     this.statSlipsEl = document.getElementById("stat-slips");
@@ -193,8 +223,9 @@ class AlbionLootApp {
       backpackPanelEl: this.bpPanelEl,
       getThresholdPx: () => this.settings.dragThresholdPx * this.settings.hudScale,
       isModalOpen: () => Boolean(this.pendingDestroy) || this.metrics.isPaused,
+      isLootLocked: () => this.roundLocked || this.waitingMosaicClick,
       callbacks: {
-        onEmptyClick: (zone, idx, el) => this.handleEmptyClick(zone, idx, el),
+        onEmptyClick: (zone, idx, el, x, y) => this.handleEmptyClick(zone, idx, el, x, y),
         onPressStart: (zone, idx, el) => this.handlePressStart(zone, idx, el),
         onDragStart: (zone, idx, x, y) => this.handleDragStart(zone, idx, x, y),
         onDragMove: (x, y, targetBpIdx) => this.handleDragMove(x, y, targetBpIdx),
@@ -264,6 +295,8 @@ class AlbionLootApp {
       this.resetDrillSession();
     });
 
+    this.bindTimeSlider();
+
     this.langBtnEl?.addEventListener("click", () => {
       this.setLanguage(this.settings.lang === "en" ? "zh" : "en");
     });
@@ -277,7 +310,28 @@ class AlbionLootApp {
     });
     this.btnPauseEl.addEventListener("click", () => this.togglePause());
     this.btnResumeOverlayEl.addEventListener("click", () => this.togglePause(false));
-    document.getElementById("btn-clear-bp").addEventListener("click", () => this.clearBackpack());
+
+    if (this.chkAutoClearEl) {
+      this.chkAutoClearEl.checked = Boolean(this.settings.autoClearBp);
+      this.lblAutoClearEl?.classList.toggle("is-checked", this.chkAutoClearEl.checked);
+      this.chkAutoClearEl.addEventListener("change", () => {
+        this.settings.autoClearBp = Boolean(this.chkAutoClearEl.checked);
+        this.lblAutoClearEl?.classList.toggle("is-checked", this.settings.autoClearBp);
+        this.chkAutoClearEl.blur();
+        this.saveSettings();
+      });
+    }
+
+    if (this.mosaicGateEl) {
+      this.mosaicGateEl.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.revealMosaic();
+      });
+      this.mosaicGateEl.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });
+    }
+
     document.getElementById("btn-reset-session").addEventListener("click", () => this.resetDrillSession());
     this.btnToggleEquipEl.addEventListener("click", () => {
       this.equipCollapsed = !this.equipCollapsed;
@@ -397,6 +451,11 @@ class AlbionLootApp {
     const nextPaused = forceState !== null ? Boolean(forceState) : !this.metrics.isPaused;
     if (nextPaused) {
       this.hideTooltip();
+      if (this.autoNextTimer) {
+        clearTimeout(this.autoNextTimer);
+        this.autoNextTimer = null;
+        this.pendingAutoNextOnResume = true;
+      }
       this.metrics.pause();
     } else {
       this.metrics.resume();
@@ -405,6 +464,72 @@ class AlbionLootApp {
     this.btnPauseEl.classList.toggle("is-paused", nextPaused);
     this.btnPauseEl.textContent = getText(this.settings.lang, nextPaused ? "btnResume" : "btnPause");
     this.renderMetrics();
+    if (!nextPaused && this.pendingAutoNextOnResume) {
+      this.pendingAutoNextOnResume = false;
+      this.spawnNextBag(false);
+    }
+  }
+
+  bindTimeSlider() {
+    if (!this.timeSliderEl) return;
+    this.syncTimeSliderUi(this.settings.timeLimitSec);
+
+    const resolveIdx = (clientX) => {
+      const rect = this.timeSliderEl.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(0.9999, (clientX - rect.left) / Math.max(1, rect.width)));
+      return Math.floor(ratio * TIME_LIMIT_STEPS.length);
+    };
+
+    let dragState = null;
+    this.timeSliderEl.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try {
+        this.timeSliderEl.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+      const idx = resolveIdx(e.clientX);
+      dragState = {
+        pointerId: e.pointerId,
+        startSec: this.settings.timeLimitSec,
+        previewSec: TIME_LIMIT_STEPS[idx],
+      };
+      this.syncTimeSliderUi(dragState.previewSec);
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const idx = resolveIdx(e.clientX);
+      dragState.previewSec = TIME_LIMIT_STEPS[idx];
+      this.syncTimeSliderUi(dragState.previewSec);
+    });
+
+    const endDrag = (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const nextSec = dragState.previewSec;
+      const changed = nextSec !== dragState.startSec;
+      dragState = null;
+      if (changed) {
+        this.settings.timeLimitSec = nextSec;
+        this.saveSettings();
+        this.resetDrillSession();
+      }
+    };
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+  }
+
+  syncTimeSliderUi(sec) {
+    const idx = Math.max(0, TIME_LIMIT_STEPS.indexOf(Number(sec)));
+    if (this.timeSliderThumbEl) {
+      this.timeSliderThumbEl.style.transform = `translateX(${idx * 100}%)`;
+    }
+    this.timeOptEls.forEach((btn, i) => {
+      const active = i === idx;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
   }
 
   setLanguage(nextLang) {
@@ -460,17 +585,20 @@ class AlbionLootApp {
     Array.from(this.drillSelectEl.options).forEach((opt) => {
       if (drillOpts[opt.value]) opt.textContent = drillOpts[opt.value];
     });
+    if (this.timeSliderEl) this.timeSliderEl.title = t("timeSliderTitle");
+    if (this.lblAutoClearEl) this.lblAutoClearEl.title = t("lblAutoClearTitle");
+    if (this.waitingMosaicClick && this.mosaicSubEl) {
+      this.mosaicSubEl.textContent = t("mosaicSubFmt")(this.settings.timeLimitSec);
+    }
+    const pillGrade = document.getElementById("pill-grade");
+    if (pillGrade) pillGrade.title = t("statGradeTitle");
+    if (this.roundLocked) this.updateLockBanner();
 
     // 按钮 title / aria-label / 语言按钮文案
     const btnNextEl = document.getElementById("btn-next-bag");
     if (btnNextEl) btnNextEl.title = t("btnNextBagTitle");
     this.btnPauseEl.title = t("btnPauseTitle");
     this.btnPauseEl.textContent = t(this.metrics.isPaused ? "btnResume" : "btnPause");
-    const btnClearEl = document.getElementById("btn-clear-bp");
-    if (btnClearEl) {
-      btnClearEl.textContent = t("btnClearBp");
-      btnClearEl.title = t("btnClearBpTitle");
-    }
     const btnResetEl = document.getElementById("btn-reset-session");
     if (btnResetEl) {
       btnResetEl.textContent = t("btnReset");
@@ -597,10 +725,28 @@ class AlbionLootApp {
   }
 
   resetDrillSession() {
+    clearTimeout(this.autoNextTimer);
+    this.autoNextTimer = null;
+    this.pendingAutoNextOnResume = false;
+    this.timedSessionArmed = false;
+    this.waitingMosaicClick = false;
     this.togglePause(false);
     this.metrics.resetSession();
+    this.updateGradeStatPill(null);
     this.clearBackpack();
     this.spawnNextBag(true);
+    this.renderMetrics();
+  }
+
+  revealMosaic() {
+    if (!this.waitingMosaicClick || this.metrics.isPaused) return;
+    this.sound.preload();
+    this.waitingMosaicClick = false;
+    this.timedSessionArmed = true;
+    this.lootViewportEl?.classList.remove("is-mosaiced");
+    this.mosaicGateEl?.classList.remove("is-open");
+    this.metrics.armImmediateRoundNow();
+    this.updateTimerBar();
     this.renderMetrics();
   }
 
@@ -691,9 +837,25 @@ class AlbionLootApp {
 
   spawnNextBag(isReset) {
     if (!this.generator) return;
+    clearTimeout(this.autoNextTimer);
+    this.autoNextTimer = null;
+    this.pendingAutoNextOnResume = false;
+    this.roundLocked = false;
+    this.roundLockReason = null;
+    this.lootPanelEl?.classList.remove("is-round-locked");
+    if (this.lootLockBannerEl) {
+      this.lootLockBannerEl.textContent = "";
+      this.lootLockBannerEl.classList.remove("is-visible", "is-timeout");
+    }
+
     this.hideTooltip();
     this.roundClearedToastEl?.remove();
     this.roundClearedToastEl = null;
+
+    if (!isReset && this.settings.autoClearBp) {
+      this.clearBackpack();
+    }
+
     this.lootData = this.generator.generate({
       mode: this.settings.mode,
       profile: this.settings.profile,
@@ -702,8 +864,22 @@ class AlbionLootApp {
       maxItemsOverride: 0,
     });
 
+    const limitSec = this.settings.timeLimitSec || 0;
+    const needMosaic = limitSec > 0 && !this.timedSessionArmed;
+    this.waitingMosaicClick = needMosaic;
+    this.lootViewportEl?.classList.toggle("is-mosaiced", needMosaic);
+    this.mosaicGateEl?.classList.toggle("is-open", needMosaic);
+    if (needMosaic && this.mosaicSubEl) {
+      this.mosaicSubEl.textContent = getText(this.settings.lang, "mosaicSubFmt")(limitSec);
+    }
+
     const validTargets = this.lootData.slots.filter((x) => x && !x.isTrash).length;
-    this.metrics.startNewRound(validTargets);
+    const limitMs = limitSec * 1000;
+    this.metrics.startNewRound(validTargets, {
+      immediateStart: limitSec > 0 && !needMosaic,
+      totalRows: this.lootData.totalRows || 4,
+      timeLimitMs: limitMs,
+    });
 
     const loadoutProfile =
       this.lootData.mode === "pvp" ? this.lootData.profile : this.settings.profile;
@@ -711,6 +887,7 @@ class AlbionLootApp {
 
     this.lootScrollSync?.resetScroll();
     this.renderLootPanel();
+    this.updateTimerBar();
     this.renderMetrics();
   }
 
@@ -852,14 +1029,36 @@ class AlbionLootApp {
   }
 
   // === 交互回调 ===
-  handleEmptyClick(zone, idx, el) {
-    if (zone !== "loot") return;
+  handleEmptyClick(zone, idx, el, clientX = null, clientY = null) {
+    if (zone !== "loot" || this.roundLocked || this.waitingMosaicClick) return;
     this.metrics.recordEmptyClick();
-    el.classList.remove("flash-warn");
-    void el.offsetWidth;
-    el.classList.add("flash-warn");
-    this.spawnFloatingHint(el, getText(this.settings.lang, "hintEmpty"), "warn");
+    if (el) {
+      el.classList.remove("flash-warn");
+      void el.offsetWidth;
+      el.classList.add("flash-warn");
+      this.spawnFloatingHint(el, getText(this.settings.lang, "hintEmpty"), "warn");
+    } else if (typeof clientX === "number" && typeof clientY === "number") {
+      this.spawnEdgeEmptyFeedback(clientX, clientY);
+    }
     this.renderMetrics();
+  }
+
+  spawnEdgeEmptyFeedback(x, y) {
+    if (!this.toastLayerEl) return;
+    const ripple = document.createElement("div");
+    ripple.className = "empty-click-ripple";
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+    this.toastLayerEl.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 420);
+
+    const div = document.createElement("div");
+    div.className = "slot-float-hint is-warn";
+    div.textContent = getText(this.settings.lang, "hintEmpty");
+    div.style.left = `${x}px`;
+    div.style.top = `${y - 8}px`;
+    this.toastLayerEl.appendChild(div);
+    setTimeout(() => div.remove(), 800);
   }
 
   handlePressStart(zone, idx, el) {
@@ -923,6 +1122,7 @@ class AlbionLootApp {
       // 背包内单纯左键点击不处理特殊动作
       return;
     }
+    if (this.roundLocked) return;
 
     const item = this.lootData.slots[index];
     if (!item) return;
@@ -954,6 +1154,7 @@ class AlbionLootApp {
     const srcArr = this.getSlotArray(zone);
     const item = srcArr[index];
     if (!item) return;
+    if (zone === "loot" && this.roundLocked) return;
 
     if (dropType === "loot-panel") {
       // 拾取框内松手 -> 弹回原位 + 播松手音
@@ -1094,6 +1295,7 @@ class AlbionLootApp {
   }
 
   executeLootToBackpack(lootIdx, targetBpIdx, srcEl) {
+    if (this.roundLocked) return;
     const item = this.lootData.slots[lootIdx];
     if (!item) return;
 
@@ -1117,7 +1319,7 @@ class AlbionLootApp {
     this.updateLootSlotDom(lootIdx);
     this.addItemToBackpack(item, targetBpIdx);
     this.renderMetrics();
-    this.checkRoundComplete();
+    this.checkRoundComplete("cleared");
   }
 
   moveWithinBackpack(fromIdx, toIdx) {
@@ -1164,7 +1366,7 @@ class AlbionLootApp {
       if (zone === "loot") {
         this.lootData.slots[index] = null;
         this.updateLootSlotDom(index);
-        this.checkRoundComplete();
+        this.checkRoundComplete("cleared");
       } else {
         this.backpackSlots[index] = null;
         this.updateBpSlotDom(index);
@@ -1175,7 +1377,7 @@ class AlbionLootApp {
   }
 
   handleTakeAll() {
-    if (!this.lootData || this.lootData.isPlayerLoot) return;
+    if (!this.lootData || this.lootData.isPlayerLoot || this.roundLocked) return;
     let moved = false;
     let hitFull = false;
     for (let idx = 0; idx < this.lootData.slots.length; idx++) {
@@ -1194,36 +1396,255 @@ class AlbionLootApp {
       this.sound.play("pickup");
       this.renderLootPanel();
       this.renderMetrics();
-      this.checkRoundComplete();
+      this.checkRoundComplete("take_all");
     }
     if (hitFull) {
       this.triggerBackpackFullAlert(null, !moved);
     }
   }
 
-  checkRoundComplete() {
+  checkRoundComplete(reason = "cleared") {
     const remainingValid = this.lootData.slots.some((x) => x && !x.isTrash);
     if (remainingValid) return;
+    this.finalizeRound(reason);
+  }
 
-    this.metrics.finishRound();
+  finalizeRound(reason = "cleared") {
+    if (this.roundLocked) return;
+    this.roundLocked = true;
+    this.roundLockReason = reason;
+    this.inputEngine?.cancelActive("loot");
+
+    if (this.pendingDestroy && this.pendingDestroy.zone === "loot") {
+      this.pendingDestroy = null;
+      this.destroyModalEl.classList.remove("is-open");
+    }
+
+    this.lootPanelEl?.classList.add("is-round-locked");
+    this.btnTakeAllEl.disabled = true;
+
+    const limitMs = (this.settings.timeLimitSec || 0) * 1000;
+    const forcedMs = reason === "timeout" && limitMs > 0 ? limitMs : null;
+    this.metrics.finishRound(forcedMs);
     this.renderMetrics();
+    this.updateTimerBar();
 
-    if (this.settings.drillMode === "manual") {
-      this.roundClearedToastEl?.remove();
-      const banner = document.createElement("div");
-      banner.className = "round-cleared-toast";
-      banner.textContent = getText(this.settings.lang, "manualClearedToast");
-      document.body.appendChild(banner);
-      this.roundClearedToastEl = banner;
+    if (reason !== "take_all") {
+      const gradeInfo = this.metrics.evaluateRoundGrade({
+        reason,
+        thresholdPx: this.settings.dragThresholdPx * this.settings.hudScale,
+      });
+      this.updateGradeStatPill(gradeInfo);
+      this.showGradeBurst(gradeInfo);
+      this.sound.playGrade(gradeInfo.grade);
+    }
+
+    this.updateLockBanner();
+
+    if (this.settings.drillMode === "endless") {
+      const delayMs = limitMs > 0 || reason === "timeout" ? 1000 : 420;
+      clearTimeout(this.autoNextTimer);
+      this.autoNextTimer = setTimeout(() => {
+        this.autoNextTimer = null;
+        if (this.metrics.isPaused) {
+          this.pendingAutoNextOnResume = true;
+          return;
+        }
+        if (!this.pendingDestroy) {
+          this.spawnNextBag(false);
+        }
+      }, delayMs);
+    }
+  }
+
+  updateLockBanner() {
+    if (!this.lootLockBannerEl || !this.roundLocked) return;
+    const lang = this.settings.lang;
+    const isAuto = this.settings.drillMode === "endless";
+    let key;
+    if (this.roundLockReason === "timeout") {
+      key = isAuto ? "lockTimeoutAuto" : "lockTimeoutManual";
+    } else {
+      key = isAuto ? "lockClearedAuto" : "lockClearedManual";
+    }
+    this.lootLockBannerEl.textContent = getText(lang, key);
+    this.lootLockBannerEl.classList.toggle("is-timeout", this.roundLockReason === "timeout");
+    this.lootLockBannerEl.classList.add("is-visible");
+  }
+
+  updateTimerBar() {
+    if (!this.lootTimerWrapEl) return;
+    const limitSec = this.settings.timeLimitSec || 0;
+    if (limitSec <= 0) {
+      this.lootTimerWrapEl.classList.remove("is-active", "is-urgent");
       return;
     }
 
-    // 短暂停顿后切换下一包，保留最后一刻清空视觉
-    setTimeout(() => {
-      if (!this.pendingDestroy && !this.metrics.isPaused) {
-        this.spawnNextBag(false);
+    this.lootTimerWrapEl.classList.add("is-active");
+    if (this.waitingMosaicClick) {
+      this.lootTimerWrapEl.classList.remove("is-urgent");
+      if (this.lootTimerFillEl) this.lootTimerFillEl.style.width = "100%";
+      if (this.lootTimerTextEl) this.lootTimerTextEl.textContent = `${limitSec.toFixed(2)}s`;
+      return;
+    }
+
+    const limitMs = limitSec * 1000;
+    let remainingMs;
+    if (this.roundLocked) {
+      remainingMs =
+        this.roundLockReason === "timeout"
+          ? 0
+          : Math.max(0, limitMs - (this.metrics.lastFinishedRoundMs || 0));
+    } else {
+      const elapsed = this.metrics.getCurrentRoundMs();
+      remainingMs = Math.max(0, limitMs - elapsed);
+      if (!this.metrics.isPaused && remainingMs <= 0) {
+        this.finalizeRound("timeout");
+        return;
       }
-    }, 240);
+    }
+
+    const pct = Math.max(0, Math.min(100, (remainingMs / limitMs) * 100));
+    if (this.lootTimerFillEl) {
+      this.lootTimerFillEl.style.width = `${pct.toFixed(2)}%`;
+    }
+    if (this.lootTimerTextEl) {
+      this.lootTimerTextEl.textContent = `${(remainingMs / 1000).toFixed(2)}s`;
+    }
+    this.lootTimerWrapEl.classList.toggle("is-urgent", remainingMs <= 1000);
+  }
+
+  updateGradeStatPill(gradeInfo) {
+    if (!this.statGradeEl) return;
+    const pill = this.statGradeEl.closest(".stat-pill");
+    if (!gradeInfo) {
+      this.statGradeEl.textContent = "--";
+      if (pill) pill.dataset.grade = "";
+      return;
+    }
+    this.statGradeEl.textContent = gradeInfo.grade;
+    if (pill) pill.dataset.grade = gradeInfo.grade;
+  }
+
+  showGradeBurst(gradeInfo) {
+    if (!this.gradeStageEl || !gradeInfo) return;
+    const g = gradeInfo.grade;
+    const lootRect = this.lootPanelEl.getBoundingClientRect();
+    const hudRect = this.hudStatsEl.getBoundingClientRect();
+    const verticalGap = hudRect.top - lootRect.bottom;
+
+    let cx;
+    let cy;
+    if (verticalGap >= 86) {
+      // 放在中央拾取框底边与底部统计栏之间，绝不遮挡拾取框
+      cx = lootRect.left + lootRect.width / 2;
+      cy = lootRect.bottom + verticalGap / 2;
+    } else {
+      // 矮屏/高缩放时自动停靠底部统计栏左侧外翼，保证与拾取框零重叠
+      cx = Math.max(78, Math.min(lootRect.left - 82, hudRect.left - 80));
+      cy = Math.max(110, hudRect.top + 4);
+    }
+
+    this.gradeStageEl.style.left = `${Math.round(cx)}px`;
+    this.gradeStageEl.style.top = `${Math.round(cy)}px`;
+    this.gradeStageEl.innerHTML = "";
+    this.gradeStageEl.classList.remove("is-showing");
+    void this.gradeStageEl.offsetWidth;
+
+    const wrap = document.createElement("div");
+    const tierClass =
+      g === "SSS"
+        ? "is-tier-sss"
+        : g === "SS"
+          ? "is-tier-ss"
+          : g === "S"
+            ? "is-tier-s"
+            : `is-tier-cba is-grade-${g.toLowerCase()}`;
+    wrap.className = `grade-burst ${tierClass}`;
+
+    if (g === "SSS") {
+      const flash = document.createElement("div");
+      flash.className = "grade-flash-sss";
+      const ringIn = document.createElement("div");
+      ringIn.className = "grade-ring grade-ring-sss is-inner";
+      const ringOut = document.createElement("div");
+      ringOut.className = "grade-ring grade-ring-sss is-outer";
+      const slash = document.createElement("div");
+      slash.className = "grade-slash is-sss";
+      wrap.append(flash, ringIn, ringOut, slash);
+      wrap.appendChild(this._buildSparkField(16, 84, true));
+
+      const badge = document.createElement("div");
+      badge.className = "grade-badge is-sss";
+      for (const ch of ["S", "S", "S"]) {
+        const span = document.createElement("span");
+        span.className = "grade-char";
+        span.textContent = ch;
+        badge.appendChild(span);
+      }
+      wrap.appendChild(badge);
+      this._triggerHudReaction("is-pulse-sss", 680);
+    } else if (g === "SS") {
+      const ring = document.createElement("div");
+      ring.className = "grade-ring grade-ring-ss";
+      const slash = document.createElement("div");
+      slash.className = "grade-slash is-ss";
+      wrap.append(ring, slash);
+      wrap.appendChild(this._buildSparkField(8, 62, false));
+
+      const badge = document.createElement("div");
+      badge.className = "grade-badge is-ss";
+      badge.textContent = "SS";
+      wrap.appendChild(badge);
+      this._triggerHudReaction("is-jolt-ss", 360);
+    } else if (g === "S") {
+      const ring = document.createElement("div");
+      ring.className = "grade-ring grade-ring-s";
+      wrap.appendChild(ring);
+      const badge = document.createElement("div");
+      badge.className = "grade-badge is-s";
+      badge.textContent = "S";
+      wrap.appendChild(badge);
+    } else {
+      const badge = document.createElement("div");
+      badge.className = `grade-badge is-cba is-grade-${g.toLowerCase()}`;
+      badge.textContent = g;
+      wrap.appendChild(badge);
+    }
+
+    this.gradeStageEl.appendChild(wrap);
+    this.gradeStageEl.classList.add("is-showing");
+
+    const ttl = g === "SSS" ? 1350 : g === "SS" ? 1100 : g === "S" ? 950 : 720;
+    clearTimeout(this.gradeBurstTimer);
+    this.gradeBurstTimer = setTimeout(() => {
+      this.gradeStageEl.classList.remove("is-showing");
+      this.gradeStageEl.innerHTML = "";
+    }, ttl);
+  }
+
+  _buildSparkField(count, maxDist, isSss) {
+    const field = document.createElement("div");
+    field.className = "grade-spark-field";
+    for (let i = 0; i < count; i++) {
+      const sp = document.createElement("i");
+      sp.className = isSss ? "grade-spark is-sss" : "grade-spark";
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.28;
+      const dist = maxDist * (0.68 + Math.random() * 0.45);
+      sp.style.setProperty("--sx", `${Math.round(Math.cos(angle) * dist)}px`);
+      sp.style.setProperty("--sy", `${Math.round(Math.sin(angle) * dist * 0.58)}px`);
+      sp.style.setProperty("--rot", `${Math.round((angle * 180) / Math.PI)}deg`);
+      field.appendChild(sp);
+    }
+    return field;
+  }
+
+  _triggerHudReaction(cls, durationMs) {
+    if (!this.hudStatsEl) return;
+    this.hudStatsEl.classList.remove("is-jolt-ss", "is-pulse-sss");
+    void this.hudStatsEl.offsetWidth;
+    this.hudStatsEl.classList.add(cls);
+    setTimeout(() => this.hudStatsEl.classList.remove(cls), durationMs);
   }
 
   // === 微移红线与浮字反馈 ===
@@ -1307,6 +1728,7 @@ class AlbionLootApp {
 
   startMetricsLoop() {
     const tick = () => {
+      this.updateTimerBar();
       this.renderMetrics();
       this.timerHandle = requestAnimationFrame(tick);
     };
@@ -1316,18 +1738,24 @@ class AlbionLootApp {
   renderMetrics() {
     const s = this.metrics.getSummary();
     const unit = getText(this.settings.lang, "speedUnit");
-    const rate = s.itemsPerSec.toFixed(2);
+    const fmtSpeed = (val) => (this.settings.lang === "en" ? `${val}${unit}` : `${val} ${unit}`);
+
+    if (this.statRoundSpeedEl) {
+      this.statRoundSpeedEl.textContent =
+        s.roundValidPickups > 0 && s.roundElapsedMs >= 100
+          ? fmtSpeed(s.roundItemsPerSec.toFixed(2))
+          : "--";
+    }
     this.statSpeedEl.textContent =
       s.totalValidPickups > 0 && s.elapsedMs >= 100
-        ? this.settings.lang === "en"
-          ? `${rate}${unit}`
-          : `${rate} ${unit}`
+        ? fmtSpeed(s.itemsPerSec.toFixed(2))
         : "--";
+    if (this.statRoundAccEl) this.statRoundAccEl.textContent = `${s.roundAccuracy.toFixed(1)}%`;
     this.statAccEl.textContent = `${s.accuracy.toFixed(1)}%`;
-    this.statDriftEl.textContent = `${s.avgDrift.toFixed(1)} px`;
-    this.statSlipsEl.textContent = String(s.totalDragSlips);
-    this.statTrashEl.textContent = String(s.totalTrashPicked);
-    this.statOtherErrEl.textContent = `${s.totalDragOut}/${s.totalMissedShift}/${s.totalEmptyClicks}`;
+    this.statDriftEl.textContent = `${s.roundAvgDrift.toFixed(1)} px`;
+    this.statSlipsEl.textContent = String(s.roundDragSlips);
+    this.statTrashEl.textContent = String(s.roundTrashPicked);
+    this.statOtherErrEl.textContent = `${s.roundDragOut}/${s.roundMissedShift}/${s.roundEmptyClicks}`;
   }
 }
 

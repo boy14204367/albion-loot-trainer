@@ -48,10 +48,21 @@
         <option value="endless">无限连刷</option>
         <option value="manual">手动刷新</option>
       </select>
+      <div id="ctrl-time-limit" class="ao-time-slider" role="radiogroup" aria-label="单包限时">
+        <div id="time-slider-thumb" class="ao-time-thumb"></div>
+        <button type="button" class="ao-time-opt" data-time="3" data-i18n="time3s">3秒</button>
+        <button type="button" class="ao-time-opt" data-time="5" data-i18n="time5s">5秒</button>
+        <button type="button" class="ao-time-opt" data-time="10" data-i18n="time10s">10秒</button>
+        <button type="button" class="ao-time-opt is-active" data-time="0" data-i18n="timeInf">无限</button>
+      </div>
       <span class="tb-divider" aria-hidden="true"></span>
       <button id="btn-next-bag" class="ao-pill" title="快捷键 Space"><span data-i18n="btnNextBag">换一包</span><kbd>Space</kbd></button>
       <button id="btn-pause" class="ao-pill" title="快捷键 P">暂停</button>
-      <button id="btn-clear-bp" class="ao-pill" title="快捷键 C">清背包</button>
+      <label id="lbl-auto-clear" class="ao-pill ao-check-pill is-checked" title="勾选后每次换包自动清空右侧背包（按 C 仍可随时手动清空）">
+        <input id="chk-auto-clear" type="checkbox" checked />
+        <span class="ao-check-box" aria-hidden="true"></span>
+        <span data-i18n="lblAutoClear">自动清包</span>
+      </label>
       <button id="btn-reset-session" class="ao-pill" title="快捷键 R">重置</button>
     </div>
 
@@ -72,14 +83,19 @@
   <!-- 底部 HUD 统计条（仿游戏技能栏金属底板） -->
   <section class="hud-stats" aria-label="练习统计">
     <div class="top-stats">
-      <div class="stat-pill"><span class="k" data-i18n="statSpeed">均速</span><b id="stat-speed">--</b></div>
-      <div class="stat-pill"><span class="k" data-i18n="statAcc">准确率</span><b id="stat-acc">100.0%</b></div>
-      <div id="pill-drift" class="stat-pill" title="点击按下到松开期间平均手抖微移像素 (阈值默认20px)">
-        <span class="k" data-i18n="statDrift">平均微移</span><b id="stat-drift">0.0 px</b>
+      <div id="pill-grade" class="stat-pill is-grade-pill" title="上一包结算评级 (C ~ SSS)">
+        <span class="k" data-i18n="statGrade">上包评级</span><b id="stat-grade">--</b>
+      </div>
+      <div class="stat-pill"><span class="k" data-i18n="statRoundSpeed">本局速度</span><b id="stat-round-speed">--</b></div>
+      <div class="stat-pill"><span class="k" data-i18n="statSpeed">平均速度</span><b id="stat-speed">--</b></div>
+      <div class="stat-pill"><span class="k" data-i18n="statRoundAcc">本局准确率</span><b id="stat-round-acc">100.0%</b></div>
+      <div class="stat-pill"><span class="k" data-i18n="statAcc">平均准确率</span><b id="stat-acc">100.0%</b></div>
+      <div id="pill-drift" class="stat-pill" title="本局点击按下到松开期间平均手抖微移像素 (阈值默认20px)">
+        <span class="k" data-i18n="statDrift">本局微移</span><b id="stat-drift">0.0 px</b>
       </div>
       <div class="stat-pill is-warn"><span class="k" data-i18n="statSlips">滑手误拖</span><b id="stat-slips">0</b></div>
       <div class="stat-pill is-err"><span class="k" data-i18n="statTrash">误拾废品</span><b id="stat-trash">0</b></div>
-      <div id="pill-other-err" class="stat-pill" title="拖出框 / 漏按Shift / 点空">
+      <div id="pill-other-err" class="stat-pill" title="本局拖出框 / 漏按Shift / 点空">
         <span class="k" data-i18n="statOther">出框/漏Shift/空</span><b id="stat-other-err">0/0/0</b>
       </div>
     </div>
@@ -91,6 +107,10 @@
 
     <!-- 中央拾取框 -->
     <section id="loot-panel" class="parchment-panel loot-panel">
+      <div id="loot-timer-wrap" class="loot-timer-wrap" aria-hidden="true">
+        <div class="loot-timer-track"><div id="loot-timer-fill" class="loot-timer-fill"></div></div>
+        <span id="loot-timer-text" class="loot-timer-text">3.0s</span>
+      </div>
       <div class="panel-header">
         <div id="loot-avatar" class="loot-avatar">☠</div>
         <div class="loot-title-wrap">
@@ -113,6 +133,12 @@
           </div>
           <button id="loot-scroll-down" class="scroll-arrow is-down" aria-label="下滚"></button>
         </div>
+        <div id="loot-mosaic-gate" class="loot-mosaic-gate" role="button" tabindex="0">
+          <div class="mosaic-prompt-card">
+            <div class="mosaic-prompt-title" data-i18n="mosaicTitle">点击开始计时</div>
+            <div id="mosaic-prompt-sub" class="mosaic-prompt-sub">3秒限时 · 点击揭开战利品</div>
+          </div>
+        </div>
       </div>
 
       <div class="loot-footer">
@@ -125,6 +151,7 @@
           <button id="btn-take-all" class="albion-red-btn" data-i18n="btnTakeAll" disabled>全部拿取</button>
         </div>
       </div>
+      <div id="loot-lock-banner" class="loot-lock-banner"></div>
     </section>
 
     <!-- 右侧背包栏 -->
@@ -216,6 +243,7 @@
   <!-- 微移矢量反馈 SVG 与浮动提示层 -->
   <svg id="feedback-svg" class="feedback-svg"></svg>
   <div id="toast-layer" class="toast-layer"></div>
+  <div id="grade-stage" class="grade-stage" aria-live="polite"></div>
 
   <!-- 背包已满弹出警告 -->
   <div id="bp-full-toast" class="bp-full-toast" role="alert">

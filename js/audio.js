@@ -1,4 +1,4 @@
-// Web Audio API 并发音效引擎：预解码 WAV，防止高频连点吞音
+// Web Audio API 并发音效引擎：预解码原生 WAV + 《吸血鬼爬行者》风立体声爆箱/连击评级 WAV 音效
 export class SoundEngine {
   constructor() {
     this.ctx = null;
@@ -7,6 +7,7 @@ export class SoundEngine {
     this.enabled = true;
     this.volume = 0.85;
     this.loadingPromise = null;
+    this.lastVariant = { SS: -1, SSS: -1 };
   }
 
   ensureContext() {
@@ -22,6 +23,14 @@ export class SoundEngine {
     }
   }
 
+  _pickVariant(grade) {
+    const prev = this.lastVariant[grade] ?? -1;
+    const choices = [0, 1, 2].filter((v) => v !== prev || Math.random() < 0.15);
+    const next = choices[Math.floor(Math.random() * choices.length)];
+    this.lastVariant[grade] = next;
+    return next;
+  }
+
   async preload() {
     if (this.loadingPromise) return this.loadingPromise;
     this.ensureContext();
@@ -29,6 +38,13 @@ export class SoundEngine {
       pickup: "assets/audio/pickup_place.wav",
       drag: "assets/audio/drag_start.wav",
       destroy: "assets/audio/destroy.wav",
+      grade_s: "assets/audio/grade_s.wav",
+      grade_ss_0: "assets/audio/grade_ss_0.wav",
+      grade_ss_1: "assets/audio/grade_ss_1.wav",
+      grade_ss_2: "assets/audio/grade_ss_2.wav",
+      grade_sss_0: "assets/audio/grade_sss_0.wav",
+      grade_sss_1: "assets/audio/grade_sss_1.wav",
+      grade_sss_2: "assets/audio/grade_sss_2.wav",
     };
     this.loadingPromise = Promise.all(
       Object.entries(files).map(async ([key, url]) => {
@@ -60,18 +76,54 @@ export class SoundEngine {
     }
   }
 
+  _playBuffer(key, gainScale = 1.0) {
+    const buf = this.buffers.get(key);
+    if (!buf) return false;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    if (gainScale !== 1.0) {
+      const g = this.ctx.createGain();
+      g.gain.value = gainScale;
+      src.connect(g);
+      g.connect(this.gainNode);
+    } else {
+      src.connect(this.gainNode);
+    }
+    src.start(0);
+    return true;
+  }
+
   play(key) {
     if (!this.enabled) return;
     this.ensureContext();
-    const buf = this.buffers.get(key);
-    if (!buf) {
-      // 兜底触发懒加载，下一音就能响
+    if (!this._playBuffer(key)) {
       this.preload();
-      return;
     }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(this.gainNode);
-    src.start(0);
+  }
+
+  playGrade(grade, forcedVariant = null) {
+    if (!this.enabled) return { grade, variant: null };
+    if (grade !== "S" && grade !== "SS" && grade !== "SSS") {
+      return { grade, variant: null };
+    }
+
+    this.ensureContext();
+    let variant = 0;
+    let key = "grade_s";
+    if (grade === "SS" || grade === "SSS") {
+      variant =
+        forcedVariant !== null && [0, 1, 2].includes(forcedVariant)
+          ? forcedVariant
+          : this._pickVariant(grade);
+      key = `grade_${grade.toLowerCase()}_${variant}`;
+    }
+
+    const played = this._playBuffer(key, grade === "SSS" ? 1.05 : 0.95);
+    if (!played) {
+      this.preload().then(() => {
+        if (this.enabled) this._playBuffer(key, grade === "SSS" ? 1.05 : 0.95);
+      });
+    }
+    return { grade, variant };
   }
 }

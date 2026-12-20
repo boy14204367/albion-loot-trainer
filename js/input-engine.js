@@ -7,6 +7,7 @@ export class LootInputEngine {
     backpackPanelEl,
     getThresholdPx,
     isModalOpen,
+    isLootLocked,
     callbacks,
   }) {
     this.lootGridEl = lootGridEl;
@@ -15,22 +16,49 @@ export class LootInputEngine {
     this.backpackPanelEl = backpackPanelEl;
     this.getThresholdPx = getThresholdPx;
     this.isModalOpen = isModalOpen;
+    this.isLootLocked = isLootLocked;
     this.cb = callbacks;
 
     this.active = null;
     this.bindEvents();
   }
 
+  cancelActive(onlyZone = null) {
+    if (!this.active) return;
+    if (onlyZone && this.active.zone !== onlyZone) return;
+    const st = this.active;
+    this.active = null;
+    try {
+      if (st.slotEl.hasPointerCapture(st.pointerId)) {
+        st.slotEl.releasePointerCapture(st.pointerId);
+      }
+    } catch {
+      // ignore
+    }
+    this.cb.onPressCancel?.(st.zone, st.index, st.isDragging);
+  }
+
   bindEvents() {
     const onDown = (zone, e) => {
       if (this.isModalOpen()) return;
+      if (zone === "loot" && this.isLootLocked?.()) return;
       if (e.button !== 0) return;
+
+      if (zone === "loot" && e.target.closest("button, .albion-scrollbar, #loot-mosaic-gate")) {
+        return;
+      }
+
       const slotEl = e.target.closest("[data-slot-index]");
-      if (!slotEl) return;
+      if (!slotEl) {
+        if (zone === "loot") {
+          this.cb.onEmptyClick?.(zone, -1, null, e.clientX, e.clientY);
+        }
+        return;
+      }
 
       const index = Number(slotEl.dataset.slotIndex);
       if (slotEl.dataset.hasItem !== "1") {
-        this.cb.onEmptyClick?.(zone, index, slotEl);
+        this.cb.onEmptyClick?.(zone, index, slotEl, e.clientX, e.clientY);
         return;
       }
 
@@ -56,7 +84,8 @@ export class LootInputEngine {
       this.cb.onPressStart?.(zone, index, slotEl);
     };
 
-    this.lootGridEl.addEventListener("pointerdown", (e) => onDown("loot", e));
+    const lootHost = this.lootPanelEl || this.lootGridEl;
+    lootHost.addEventListener("pointerdown", (e) => onDown("loot", e));
     this.backpackGridEl.addEventListener("pointerdown", (e) => onDown("backpack", e));
 
     window.addEventListener("pointermove", (e) => {

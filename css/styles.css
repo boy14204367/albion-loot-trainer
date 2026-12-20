@@ -46,8 +46,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 0 16px 0 12px;
+  gap: 12px;
+  padding: 0 14px 0 12px;
   font-size: 12px;
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 5px),
@@ -77,7 +77,7 @@ html, body {
 .top-controls, .top-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .top-controls {
@@ -214,8 +214,67 @@ html, body {
 .tb-divider {
   width: 2px;
   height: 28px;
-  margin: 0 4px;
+  margin: 0 3px;
   background: linear-gradient(180deg, transparent, #7d5c2a, transparent);
+}
+
+/* 顶部四档限时滑块 [ 3秒 | 5秒 | 10秒 | 无限 ] */
+.ao-time-slider {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  width: 164px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 14px;
+  border: 2px solid #594126;
+  background: linear-gradient(180deg, #1b1d22 0%, #2a2d34 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.75),
+    0 2px 4px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ao-time-thumb {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: calc((100% - 4px) / 4);
+  height: calc(100% - 4px);
+  border-radius: 11px;
+  background: linear-gradient(180deg, #f3d79e 0%, #d4a664 55%, #b17d3b 100%);
+  border: 1px solid #4a3016;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.75),
+    0 1px 4px rgba(0, 0, 0, 0.65);
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ao-time-opt {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  padding: 0;
+  height: 100%;
+  font-family: var(--ui-font);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #b7aa93;
+  cursor: pointer;
+  transition: color 130ms ease;
+}
+
+.ao-time-opt:hover {
+  color: #f4dfb4;
+}
+
+.ao-time-opt.is-active {
+  color: #2b1809;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.45);
 }
 
 /* 金属胶囊按钮（同销毁弹窗 是/否 风格） */
@@ -268,6 +327,57 @@ html, body {
   background: linear-gradient(180deg, #8a6418 0%, #5a3f0e 55%, #3c2908 100%);
   color: #fff0c0;
   box-shadow: 0 0 10px rgba(242, 190, 68, 0.55), inset 0 1px 0 rgba(255, 240, 200, 0.4);
+}
+
+/* 顶栏金属胶囊复选开关（自动清包） */
+.ao-check-pill {
+  gap: 7px;
+  padding: 0 12px;
+  color: #a99b84;
+  border-color: #696d76;
+}
+
+.ao-check-pill input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ao-check-box {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1.5px solid #7f848e;
+  background: #17191d;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.75);
+  flex-shrink: 0;
+  transition: all 140ms ease;
+}
+
+.ao-check-pill.is-checked {
+  border-color: #b48a44;
+  color: #f2be44;
+}
+
+.ao-check-pill.is-checked .ao-check-box {
+  border-color: #ffd778;
+  background: linear-gradient(180deg, #f3ce6f 0%, #b57c24 100%);
+  box-shadow: 0 0 6px rgba(242, 190, 68, 0.55), inset 0 1px 0 rgba(255, 252, 232, 0.6);
+}
+
+.ao-check-pill.is-checked .ao-check-box::after {
+  content: "";
+  position: absolute;
+  left: 3.5px;
+  top: 0.8px;
+  width: 4px;
+  height: 7.5px;
+  border: solid #241304;
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
 }
 
 /* 圆形鎏金图标按钮（仿游戏左上角功能按钮） */
@@ -341,8 +451,8 @@ html[lang="en"] .hud-select {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 68px;
-  padding: 2px 12px;
+  min-width: 58px;
+  padding: 2px 9px;
   background: none;
   border: none;
   border-radius: 0;
@@ -421,6 +531,54 @@ html[lang="en"] .hud-select {
 .stat-pill.is-warn b { color: #ffba52; }
 .stat-pill.is-err b { color: #ff6961; }
 
+.is-grade-pill[data-grade="SSS"] b {
+  color: #ffdf6e;
+  text-shadow: 0 0 10px rgba(255, 90, 45, 0.9), 0 1px 2px #000;
+}
+.is-grade-pill[data-grade="SS"] b {
+  color: #f2bdff;
+  text-shadow: 0 0 8px rgba(190, 96, 255, 0.8), 0 1px 2px #000;
+}
+.is-grade-pill[data-grade="S"] b {
+  color: #ffd56b;
+  text-shadow: 0 0 6px rgba(242, 185, 65, 0.65), 0 1px 2px #000;
+}
+.is-grade-pill[data-grade="A"] b { color: #7be089; }
+.is-grade-pill[data-grade="B"] b { color: #76bfff; }
+.is-grade-pill[data-grade="C"] b { color: #b5aea2; }
+
+@keyframes hudJoltSS {
+  0% { transform: translateX(-50%) scale(1); }
+  25% { transform: translateX(-50%) translateY(-3px) scale(1.025); }
+  55% { transform: translateX(-50%) translateY(1px) scale(0.995); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+
+@keyframes hudPulseSSS {
+  0% {
+    transform: translateX(-50%) scale(1);
+    box-shadow: 0 0 0 2px #ffdf73, 0 0 26px rgba(255, 110, 40, 0.85), 0 8px 20px rgba(0, 0, 0, 0.7);
+  }
+  20% {
+    transform: translateX(-50%) translateY(-4px) scale(1.04);
+    border-color: #ffd45e;
+  }
+  45% { transform: translateX(calc(-50% - 3px)) translateY(1px) scale(1.015); }
+  70% { transform: translateX(calc(-50% + 2px)) scale(1.005); }
+  100% {
+    transform: translateX(-50%) scale(1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px #15100a, 0 8px 20px rgba(0, 0, 0, 0.7);
+  }
+}
+
+.hud-stats.is-jolt-ss {
+  animation: hudJoltSS 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud-stats.is-pulse-sss {
+  animation: hudPulseSSS 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* 主训练舞台 */
 .arena-stage {
   position: relative;
@@ -468,6 +626,93 @@ html[lang="en"] .hud-select {
   display: flex;
   flex-direction: column;
   padding: 10px 10px 12px 16px;
+}
+
+/* 拾取框顶边倒计时条 */
+.loot-timer-wrap {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-right: 18px;
+}
+
+.loot-timer-wrap.is-active {
+  display: flex;
+}
+
+.loot-timer-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(58, 36, 20, 0.34);
+  border: 1px solid rgba(78, 52, 34, 0.7);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.loot-timer-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c97a1e 0%, #f1b642 65%, #ffe694 100%);
+  box-shadow: 0 0 8px rgba(241, 182, 66, 0.55);
+}
+
+.loot-timer-text {
+  min-width: 40px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #4a2a12;
+}
+
+@keyframes timerUrgentPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+}
+
+.loot-timer-wrap.is-urgent .loot-timer-fill {
+  background: linear-gradient(90deg, #9a1a15 0%, #e63b2e 65%, #ff8f6b 100%);
+  box-shadow: 0 0 10px rgba(230, 59, 46, 0.85);
+  animation: timerUrgentPulse 320ms infinite;
+}
+
+.loot-timer-wrap.is-urgent .loot-timer-text {
+  color: #b41e17;
+}
+
+/* 拾取框截止/锁定态：禁拾取但允许查看与滚动 */
+.loot-panel.is-round-locked #loot-grid .inv-slot[data-has-item="1"] {
+  cursor: not-allowed;
+}
+
+.loot-panel.is-round-locked #loot-grid .inv-slot[data-has-item="1"]:hover::after {
+  display: none;
+}
+
+.loot-lock-banner {
+  display: none;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: rgba(34, 46, 30, 0.9);
+  border: 1px solid #63a452;
+  color: #dff8d6;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.loot-lock-banner.is-visible {
+  display: block;
+}
+
+.loot-lock-banner.is-timeout {
+  background: rgba(66, 22, 18, 0.92);
+  border-color: #d95242;
+  color: #ffdcd4;
 }
 
 .panel-header {
@@ -562,6 +807,67 @@ html[lang="en"] .hud-select {
   display: flex;
   align-items: stretch;
   gap: 4px;
+}
+
+/* 首次选限时档位时马赛克点击开表遮罩 */
+.loot-grid-viewport.is-mosaiced .loot-scroll,
+.loot-grid-viewport.is-mosaiced .loot-fade-mask,
+.loot-grid-viewport.is-mosaiced .albion-scrollbar {
+  filter: blur(11px) saturate(0.24) brightness(0.86);
+  pointer-events: none;
+}
+
+.loot-mosaic-gate {
+  position: absolute;
+  inset: 2px 16px 2px 2px;
+  z-index: 12;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow: hidden;
+  border: 1.5px solid rgba(94, 62, 34, 0.72);
+  background:
+    repeating-conic-gradient(rgba(176, 138, 99, 0.52) 0% 25%, rgba(132, 98, 66, 0.58) 0% 50%) 50% / 36px 36px,
+    rgba(98, 70, 46, 0.36);
+  backdrop-filter: blur(5px);
+}
+
+.loot-mosaic-gate.is-open {
+  display: flex;
+}
+
+.mosaic-prompt-card {
+  padding: 14px 24px;
+  border-radius: 10px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(39, 42, 48, 0.96) 0%, rgba(20, 21, 25, 0.96) 100%);
+  border: 2px solid #c79846;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 198, 0.35),
+    0 10px 28px rgba(0, 0, 0, 0.75),
+    0 0 18px rgba(233, 181, 79, 0.3);
+  transition: transform 130ms ease, filter 130ms ease;
+}
+
+.loot-mosaic-gate:hover .mosaic-prompt-card {
+  transform: scale(1.04);
+  filter: brightness(1.1);
+}
+
+.mosaic-prompt-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #f6cb62;
+  letter-spacing: 0.8px;
+  text-shadow: 0 2px 3px #000;
+}
+
+.mosaic-prompt-sub {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #d8cdb9;
 }
 
 .grid-scroll {
@@ -1288,6 +1594,261 @@ html[lang="en"] .hud-select {
   z-index: 86;
 }
 
+/* ===== 非阻塞单包评级动效舞台（C~SSS 逐级递增） ===== */
+.grade-stage {
+  position: fixed;
+  z-index: 88;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.grade-stage.is-showing {
+  display: flex;
+}
+
+.grade-burst {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.grade-badge {
+  position: relative;
+  z-index: 3;
+  font-family: var(--title-latin);
+  font-weight: 900;
+  line-height: 1;
+  user-select: none;
+}
+
+/* C / B / A：克制普通浮入动效 */
+@keyframes gradeFloatCBA {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+  22% { opacity: 1; transform: translateY(0) scale(1); }
+  78% { opacity: 1; transform: translateY(-2px) scale(1); }
+  100% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+}
+
+.grade-badge.is-cba {
+  font-size: 36px;
+  letter-spacing: 1px;
+  animation: gradeFloatCBA 720ms ease-out forwards;
+}
+
+.grade-badge.is-grade-c {
+  color: #a8a298;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.grade-badge.is-grade-b {
+  color: #6ab9ff;
+  text-shadow: 0 2px 10px rgba(72, 165, 255, 0.5), 0 2px 4px #000;
+}
+
+.grade-badge.is-grade-a {
+  color: #7ee38d;
+  text-shadow: 0 2px 12px rgba(90, 220, 115, 0.55), 0 2px 4px #000;
+}
+
+/* S：鎏金弹性砸落 + 单圈金环波纹 */
+@keyframes gradeSlamS {
+  0% { opacity: 0; transform: scale(1.85); filter: brightness(1.5); }
+  24% { opacity: 1; transform: scale(0.92); filter: brightness(1.15); }
+  40% { opacity: 1; transform: scale(1.03); filter: brightness(1); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-6px) scale(0.95); }
+}
+
+@keyframes gradeRingExpand {
+  0% { opacity: 0.95; transform: scale(0.35); }
+  100% { opacity: 0; transform: scale(1.65); }
+}
+
+.grade-badge.is-s {
+  font-size: 46px;
+  background: linear-gradient(180deg, #fffbe2 0%, #f9d46b 38%, #d79628 75%, #844e0f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 1px #1d1004) drop-shadow(0 0 14px rgba(246, 198, 72, 0.72));
+  animation: gradeSlamS 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.grade-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.grade-ring-s {
+  width: 68px;
+  height: 68px;
+  border: 2.5px solid rgba(248, 206, 86, 0.85);
+  box-shadow: 0 0 12px rgba(248, 206, 86, 0.6);
+  animation: gradeRingExpand 520ms ease-out forwards;
+}
+
+/* SS：紫金暴击 + 剑光斜扫 + 8颗火花迸射 */
+@keyframes gradeSlamSS {
+  0% { opacity: 0; transform: scale(2.15) rotate(-4deg); filter: brightness(1.8); }
+  20% { opacity: 1; transform: scale(0.9) rotate(1.5deg); filter: brightness(1.25); }
+  36% { opacity: 1; transform: scale(1.06) rotate(0deg); filter: brightness(1); }
+  80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.94); }
+}
+
+.grade-badge.is-ss {
+  font-size: 52px;
+  letter-spacing: 3px;
+  background: linear-gradient(180deg, #ffffff 0%, #f5c3ff 26%, #c66cff 56%, #ffbf48 86%, #7d259e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 1px #190724) drop-shadow(0 0 20px rgba(206, 108, 255, 0.88));
+  animation: gradeSlamSS 1100ms cubic-bezier(0.18, 1, 0.32, 1) forwards;
+}
+
+.grade-ring-ss {
+  width: 92px;
+  height: 92px;
+  border: 3px solid rgba(226, 134, 255, 0.9);
+  box-shadow: 0 0 18px rgba(196, 88, 255, 0.78);
+  animation: gradeRingExpand 580ms ease-out forwards;
+}
+
+/* SSS：红金炽焰三连重砸 + 亮白顿帧光爆 + 双层波纹 + 刀光 + 16星芒 */
+@keyframes gradeFlashSSS {
+  0% { opacity: 0.95; transform: scale(0.4); }
+  30% { opacity: 0.85; transform: scale(1.55); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+@keyframes gradeSlashSweep {
+  0% { opacity: 0; transform: translateX(-80px) scaleX(0.25); }
+  28% { opacity: 1; transform: translateX(0) scaleX(1.25); }
+  100% { opacity: 0; transform: translateX(85px) scaleX(0.35); }
+}
+
+@keyframes gradeCharSlamSSS {
+  0% { opacity: 0; transform: translateY(-18px) scale(2.5); filter: brightness(2.2); }
+  26% { opacity: 1; transform: translateY(2px) scale(0.88); filter: brightness(1.3); }
+  46% { opacity: 1; transform: translateY(0) scale(1.08); filter: brightness(1.05); }
+  82% { opacity: 1; transform: scale(1); filter: brightness(1); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+@keyframes gradeSparkFly {
+  0% { opacity: 1; transform: translate(0, 0) rotate(var(--rot)) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) rotate(var(--rot)) scale(0.2); }
+}
+
+.grade-flash-sss {
+  position: absolute;
+  width: 96px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 224, 118, 0.92) 40%, rgba(255, 76, 36, 0) 74%);
+  z-index: 1;
+  animation: gradeFlashSSS 460ms ease-out forwards;
+}
+
+.grade-ring-sss.is-inner {
+  width: 96px;
+  height: 96px;
+  border: 3px solid #ffe478;
+  box-shadow: 0 0 22px rgba(255, 214, 72, 0.9);
+  animation: gradeRingExpand 560ms ease-out forwards;
+}
+
+.grade-ring-sss.is-outer {
+  width: 118px;
+  height: 118px;
+  border: 2.5px solid rgba(255, 74, 42, 0.92);
+  box-shadow: 0 0 24px rgba(255, 68, 36, 0.85);
+  animation: gradeRingExpand 740ms 50ms ease-out forwards;
+}
+
+.grade-slash {
+  position: absolute;
+  z-index: 4;
+  height: 3px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.grade-slash.is-ss {
+  width: 124px;
+  background: linear-gradient(90deg, transparent, #f8d4ff 45%, #fff 55%, transparent);
+  box-shadow: 0 0 12px #d874ff;
+  animation: gradeSlashSweep 420ms ease-out forwards;
+}
+
+.grade-slash.is-sss {
+  width: 175px;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, #ff542b 25%, #fff8c8 50%, #ffbe3b 75%, transparent);
+  box-shadow: 0 0 16px #ff9d2e;
+  animation: gradeSlashSweep 480ms 40ms ease-out forwards;
+}
+
+.grade-badge.is-sss {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 58px;
+  letter-spacing: 2px;
+}
+
+.grade-badge.is-sss .grade-char {
+  display: inline-block;
+  background: linear-gradient(180deg, #ffffff 0%, #fff1a3 22%, #ffae2b 52%, #ff3b1f 80%, #8a0d08 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 1px #240402) drop-shadow(0 0 22px rgba(255, 102, 34, 0.96));
+  opacity: 0;
+  animation: gradeCharSlamSSS 1320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.grade-badge.is-sss .grade-char:nth-child(2) {
+  animation-delay: 35ms;
+}
+
+.grade-badge.is-sss .grade-char:nth-child(3) {
+  animation-delay: 70ms;
+}
+
+.grade-spark-field {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.grade-spark {
+  position: absolute;
+  width: 9px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffe998, #df7aff);
+  box-shadow: 0 0 8px rgba(235, 155, 255, 0.9);
+  animation: gradeSparkFly 620ms ease-out forwards;
+}
+
+.grade-spark.is-sss {
+  width: 12px;
+  height: 3.5px;
+  background: linear-gradient(90deg, #ffffff, #ffcf4d, #ff4b28);
+  box-shadow: 0 0 10px rgba(255, 180, 60, 0.95);
+  animation: gradeSparkFly 760ms ease-out forwards;
+}
+
 .drift-label {
   position: fixed;
   background: rgba(25, 12, 12, 0.92);
@@ -1326,6 +1887,23 @@ html[lang="en"] .hud-select {
 @keyframes floatUpFade {
   0% { opacity: 1; transform: translate(-50%, -70%); }
   100% { opacity: 0; transform: translate(-50%, -170%); }
+}
+
+.empty-click-ripple {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #ffb020;
+  box-shadow: 0 0 8px rgba(255, 176, 32, 0.7);
+  transform: translate(-50%, -50%) scale(0.5);
+  pointer-events: none;
+  animation: emptyRippleOut 400ms ease-out forwards;
+}
+
+@keyframes emptyRippleOut {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.5); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
 }
 
 /* 高仿 Albion 销毁确认弹窗 */
