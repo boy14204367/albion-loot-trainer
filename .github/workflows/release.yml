@@ -50,6 +50,6 @@ jobs:
             gh release upload "$TAG" "$ZIP_PATH" --clobber
           else
             gh release create "$TAG" "$ZIP_PATH" \
-              --title "阿尔比恩抢包模拟器 ${TAG}" \
+              --title "阿尔比恩舔包模拟器 ${TAG}" \
               --generate-notes
           fi

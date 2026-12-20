@@ -2,8 +2,8 @@
 
 export const I18N = {
   zh: {
-    pageTitle: "阿尔比恩抢包模拟器",
-    brandTitle: "阿尔比恩抢包模拟器",
+    pageTitle: "阿尔比恩舔包模拟器",
+    brandTitle: "阿尔比恩舔包模拟器",
     brandSub: "ALBION · LOOT TRAINER",
     modeTitle: "模式",
     modePvp: "抢包 (PVP 40%碎率)",
@@ -92,8 +92,8 @@ export const I18N = {
     slipTag: (px, ms) => `滑鼠 ${px}px · ${ms}ms`,
     tierLabel: (tier) => (tier ? `T${tier}` : "通用"),
     // 图鉴页
-    catPageTitle: "阿尔比恩抢包模拟器 - 全物品图鉴",
-    catBackLink: "← 返回阿尔比恩抢包模拟器",
+    catPageTitle: "阿尔比恩舔包模拟器 - 全物品图鉴",
+    catBackLink: "← 返回阿尔比恩舔包模拟器",
     catHeaderTitle: "Albion 全物品图标与用途库",
     catExportCsv: "导出全量 CSV",
     catSearchPlaceholder: "搜索中文名 / 英文名 / 物品ID / 用途关键词...",

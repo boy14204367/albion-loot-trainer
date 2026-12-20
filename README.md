@@ -1,6 +1,6 @@
 <div align="center">
 
-# 阿尔比恩抢包模拟器 (Albion Loot Trainer)
+# 阿尔比恩舔包模拟器 (Albion Loot Trainer)
 
 <p><b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a></p>
 
@@ -26,7 +26,7 @@
 </p>
 
 <a href="https://albion-loot-trainer.netlify.app/">
- <img src="docs/preview.png" alt="阿尔比恩抢包模拟器实机界面 - 点击立即在线开练" width="100%" />
+ <img src="docs/preview.png" alt="阿尔比恩舔包模拟器实机界面 - 点击立即在线开练" width="100%" />
 </a>
 
 <p><sub>▲ 点击上方按钮、网址或游戏实机画面即可直接进入网页版开练（推荐桌面端 Chrome / Edge / Firefox）</sub></p>
