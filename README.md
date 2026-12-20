@@ -2,6 +2,8 @@
 
 # 阿尔比恩抢包模拟器 (Albion Loot Trainer)
 
+<p><b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a></p>
+
 ### **像练 🎯Aim Lab 一样练习舔包**
 
 **《阿尔比恩 OL》`Shift + 左键` 拾取练习、真实碎率、原版音效，每周一自动更新物品价格**

@@ -46,3 +46,15 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Deploy to Netlify (China-direct mirror)
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "Netlify secrets not configured; skipping Netlify sync."
+            exit 0
+          fi
+          rm -f _site/.nojekyll
+          npx --yes netlify-cli deploy --prod --no-build --dir=_site --message "Sync from GitHub Actions (${GITHUB_SHA::7})"
