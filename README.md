@@ -16,11 +16,11 @@
 
 <p>
  <b>🌐 免下载点开浏览器即刻开练：</b>
- <a href="https://albion-loot-trainer.netlify.app/"><b>⚡ 国内免翻墙直连 (Netlify) ↗</b></a>
+ <a href="https://albion-loot-trainer.netlify.app/"><b>国内免翻墙直连 (Netlify) ↗</b></a>
  &nbsp;｜&nbsp;
- <a href="https://boy14204367.github.io/albion-loot-trainer/"><b>▶ GitHub Pages 国际主线 ↗</b></a>
+ <a href="https://boy14204367.github.io/albion-loot-trainer/"><b>GitHub Pages 国际主线 ↗</b></a>
  &nbsp;｜&nbsp;
- <a href="https://albion-loot-trainer.netlify.app/catalog.html"><b>📖 全物品图鉴库 ↗</b></a>
+ <a href="https://albion-loot-trainer.netlify.app/catalog.html"><b>全物品图鉴库 ↗</b></a>
 </p>
 
 <a href="https://albion-loot-trainer.netlify.app/">
