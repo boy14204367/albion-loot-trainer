@@ -2,7 +2,7 @@
 
 # 阿尔比恩抢包模拟器 (Albion Loot Trainer)
 
-### **像练 🎯 Aim Lab 一样练习舔包**
+### **像练 🎯Aim Lab 一样练习舔包**
 
 **1:1 复刻《阿尔比恩 OL》`Shift + 左键` 极速拾取、20px 防滑手拖动判定、真实死亡碎率、原生音效与欧服市价**
 
@@ -15,16 +15,16 @@
 [![下载离线版 - Windows 双击即玩](https://img.shields.io/badge/%E2%AC%87_%E4%B8%8B%E8%BD%BD%E7%A6%BB%E7%BA%BF%E5%8C%85-Windows_%E5%85%8D%E8%A3%85%E5%8D%B3%E7%8E%A9-4A5568?style=for-the-badge&labelColor=1A202C)](https://github.com/boy14204367/albion-loot-trainer/releases/latest)
 
 <p>
-  <b>🌐 免下载点开浏览器即刻开练：</b>
-  <a href="https://albion-loot-trainer.netlify.app/"><b>⚡ 国内免翻墙直连 (Netlify) ↗</b></a>
-  &nbsp;｜&nbsp;
-  <a href="https://boy14204367.github.io/albion-loot-trainer/"><b>▶ GitHub Pages 国际主线 ↗</b></a>
-  &nbsp;｜&nbsp;
-  <a href="https://albion-loot-trainer.netlify.app/catalog.html"><b>📖 全物品图鉴库 ↗</b></a>
+ <b>🌐 免下载点开浏览器即刻开练：</b>
+ <a href="https://albion-loot-trainer.netlify.app/"><b>⚡ 国内免翻墙直连 (Netlify) ↗</b></a>
+ &nbsp;｜&nbsp;
+ <a href="https://boy14204367.github.io/albion-loot-trainer/"><b>▶ GitHub Pages 国际主线 ↗</b></a>
+ &nbsp;｜&nbsp;
+ <a href="https://albion-loot-trainer.netlify.app/catalog.html"><b>📖 全物品图鉴库 ↗</b></a>
 </p>
 
 <a href="https://albion-loot-trainer.netlify.app/">
-  <img src="docs/preview.png" alt="阿尔比恩抢包模拟器实机界面 - 点击立即在线开练" width="100%" />
+ <img src="docs/preview.png" alt="阿尔比恩抢包模拟器实机界面 - 点击立即在线开练" width="100%" />
 </a>
 
 <p><sub>▲ 点击上方按钮、网址或游戏实机画面即可直接进入网页版开练（推荐桌面端 Chrome / Edge / Firefox）</sub></p>
@@ -36,15 +36,15 @@
 ## 核心特性
 - **精确 20px 圆形拖动判定**：基于 1080p 60fps 实机录屏四方向逐帧校准，按住左键微移超过 `20px`（支持 `4~28px` 校准与 HUD 缩放联动）即触发拖动，未超阈值松手判定为快速拾取；滑手误拖时可显示红色位移矢量与偏移像素/按压耗时。
 - **还原游戏内交互与音效**：
-  - `Shift + 左键单击` 快速拾取入包，原格留空不补位；
-  - 拖入背包指定格落位/互换/合并，拖回拾取框内弹回原位，拖到框外弹出高仿销毁确认窗；
-  - 内置游戏原生拾取/落位、触发拖动、确认销毁三套 WAV 音效；
-  - 背包严格 4×12 = 48 格上限，满包拒收并弹出提示；
-  - 复刻游戏内单次滚轮约 2 格行距（`176px`）的阻尼平滑滚动动画，并修复 Windows 下按住 `Shift + 滚轮` 变横向滚动的问题。
+ - `Shift + 左键单击` 快速拾取入包，原格留空不补位；
+ - 拖入背包指定格落位/互换/合并，拖回拾取框内弹回原位，拖到框外弹出高仿销毁确认窗；
+ - 内置游戏原生拾取/落位、触发拖动、确认销毁三套 WAV 音效；
+ - 背包严格 4×12 = 48 格上限，满包拒收并弹出提示；
+ - 复刻游戏内单次滚轮约 2 格行距（`176px`）的阻尼平滑滚动动画，并修复 Windows 下按住 `Shift + 滚轮` 变横向滚动的问题。
 - **真实 PVP 尸体包与 PVE 宝箱双模式**：
-  - **抢包 (PVP)**：严格按 `主手 → [单手副手] → 头 → 甲 → 鞋 → 包 → 披风 → 坐骑 → 药水 → 食物 → 背包` 排列；仅装备类按独立 40% 概率碎成对应等阶红叉废品，药水/食物/材料损毁不产废品；支持 `1v1 独狼`、`7v7 / 小规模`、`（抓鸡）平民运货佬`、`（抓鸡）土豪运货佬`（运货最高扩展至 20 行 / 80 格）及三套对应的右侧 `8.3` 银边固定配装；
-  - **抢箱子 (PVE)**：无废品全清，支持“全部拿取”；
-  - **多元品质边框 & 欧服真实估值**：基于 Albion Online Data Project 欧服成交历史生成分品质估算市价（装备 `q1~q5`、金边 1%，消耗品无品质边框）。
+ - **抢包 (PVP)**：严格按 `主手 → [单手副手] → 头 → 甲 → 鞋 → 包 → 披风 → 坐骑 → 药水 → 食物 → 背包` 排列；仅装备类按独立 40% 概率碎成对应等阶红叉废品，药水/食物/材料损毁不产废品；支持 `1v1 独狼`、`7v7 / 小规模`、`（抓鸡）平民运货佬`、`（抓鸡）土豪运货佬`（运货最高扩展至 20 行 / 80 格）及三套对应的右侧 `8.3` 银边固定配装；
+ - **抢箱子 (PVE)**：无废品全清，支持“全部拿取”；
+ - **多元品质边框 & 欧服真实估值**：基于 Albion Online Data Project 欧服成交历史生成分品质估算市价（装备 `q1~q5`、金边 1%，消耗品无品质边框）。
 - **全物品图鉴库 (`catalog.html`)**：内置 6,333 种基础物品的中英文名、分类、单双手属性与用途检索，支持 `.0~.4` 附魔与 `q1~q5` 品质预览及 CSV 导出。
 
 ## 快捷键
