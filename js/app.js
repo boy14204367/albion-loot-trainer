@@ -3,10 +3,11 @@ import {
   getItemName,
   getProfileLabel,
   getQualityLabel,
+  getSubtagLabel,
   getText,
 } from "./i18n.js";
 import { SoundEngine } from "./audio.js";
-import { LootGenerator } from "./generator.js";
+import { LootGenerator, PROFILE_SUBTAGS } from "./generator.js";
 import { LootInputEngine, bindShiftSafeScroll } from "./input-engine.js";
 import { MetricsTracker } from "./metrics.js";
 
@@ -17,7 +18,8 @@ const TIME_LIMIT_STEPS = [3, 5, 10, 0];
 const DEFAULT_SETTINGS = {
   lang: "zh", // zh | en
   mode: "pvp", // pvp | chest
-  profile: "mixed", // mixed | solo_1v1 | group_7v7 | hauler_budget | hauler_gucci
+  profile: "mixed", // mixed | solo | ava_7v7 | gank
+  subTagsByProfile: { solo: [], ava_7v7: [], gank: [] },
   drillMode: "endless", // endless | manual
   timeLimitSec: 0, // 0(无限) | 3 | 5 | 10
   autoClearBp: true,
@@ -110,7 +112,20 @@ class AlbionLootApp {
   loadSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-      if (saved.profile === "group_5v5") saved.profile = "group_7v7";
+      if (saved.profile === "solo_1v1") saved.profile = "solo";
+      else if (saved.profile === "group_5v5" || saved.profile === "group_7v7") saved.profile = "ava_7v7";
+      else if (saved.profile === "hauler_budget" || saved.profile === "hauler_gucci") saved.profile = "gank";
+      if (!["mixed", "solo", "ava_7v7", "gank"].includes(saved.profile)) saved.profile = "mixed";
+
+      const cleanSub = { solo: [], ava_7v7: [], gank: [] };
+      const rawSub = saved.subTagsByProfile || {};
+      for (const k of Object.keys(cleanSub)) {
+        if (Array.isArray(rawSub[k])) {
+          cleanSub[k] = rawSub[k].filter((t) => (PROFILE_SUBTAGS[k] || []).includes(t));
+        }
+      }
+      saved.subTagsByProfile = cleanSub;
+
       if (saved.drillMode !== "endless" && saved.drillMode !== "manual") saved.drillMode = "endless";
       if (!TIME_LIMIT_STEPS.includes(Number(saved.timeLimitSec))) saved.timeLimitSec = 0;
       else saved.timeLimitSec = Number(saved.timeLimitSec);
@@ -119,7 +134,7 @@ class AlbionLootApp {
       delete saved.lootPanelPos;
       return { ...DEFAULT_SETTINGS, ...saved };
     } catch {
-      return { ...DEFAULT_SETTINGS };
+      return { ...DEFAULT_SETTINGS, subTagsByProfile: { solo: [], ava_7v7: [], gank: [] } };
     }
   }
 
@@ -172,6 +187,10 @@ class AlbionLootApp {
     this.modeSelectEl = document.getElementById("ctrl-mode");
     this.profileSelectEl = document.getElementById("ctrl-profile");
     this.drillSelectEl = document.getElementById("ctrl-drill");
+    this.subtagBarEl = document.getElementById("subtag-bar");
+    this.subtagBarLabelEl = document.getElementById("subtag-bar-label");
+    this.subtagChipsEl = document.getElementById("subtag-chips");
+    this.btnSubtagClearEl = document.getElementById("btn-subtag-clear");
     this.timeSliderEl = document.getElementById("ctrl-time-limit");
     this.timeSliderThumbEl = document.getElementById("time-slider-thumb");
     this.timeOptEls = Array.from(document.querySelectorAll("#ctrl-time-limit .ao-time-opt"));
@@ -186,6 +205,8 @@ class AlbionLootApp {
     this.chkAutoClearEl = document.getElementById("chk-auto-clear");
     this.hudStatsEl = document.querySelector(".hud-stats");
     this.statGradeEl = document.getElementById("stat-grade");
+    this.pillPriorityEl = document.getElementById("pill-priority");
+    this.statPriorityEl = document.getElementById("stat-priority");
     this.gradeStageEl = document.getElementById("grade-stage");
     this.settingsDrawerEl = document.getElementById("settings-drawer");
     this.langBtnEl = document.getElementById("btn-lang");
@@ -255,7 +276,29 @@ class AlbionLootApp {
       document.getElementById("bp-scroll-up"),
       document.getElementById("bp-scroll-down")
     );
-    this.lootScrollEl.addEventListener("scroll", () => this.updateLootFadeMask());
+    this.lootScrollEl.addEventListener("scroll", () => {
+      this.updateLootFadeMask();
+      this.syncSeenLootRows();
+    });
+  }
+
+  syncSeenLootRows() {
+    if (!this.lootData || !this.lootScrollEl || this.waitingMosaicClick) return;
+    const totalRows = this.lootData.totalRows || 4;
+    const scrollTop = this.lootScrollEl.scrollTop || 0;
+    const clientHeight = this.lootScrollEl.clientHeight || 344;
+    const PAD_TOP = 6;
+    const SLOT_H = 68;
+    const ROW_PITCH = 80;
+    const MIN_VIS_PX = SLOT_H * 0.45;
+    const seen = [];
+    for (let r = 0; r < totalRows; r++) {
+      const rowTop = PAD_TOP + r * ROW_PITCH;
+      const rowBottom = rowTop + SLOT_H;
+      const visPx = Math.min(rowBottom, scrollTop + clientHeight) - Math.max(rowTop, scrollTop);
+      if (visPx >= MIN_VIS_PX) seen.push(r);
+    }
+    if (seen.length > 0) this.metrics.updateVisibleRows(seen);
   }
 
   updateLootFadeMask() {
@@ -285,6 +328,17 @@ class AlbionLootApp {
     this.profileSelectEl.addEventListener("change", () => {
       this.profileSelectEl.blur();
       this.settings.profile = this.profileSelectEl.value;
+      this.renderSubtagBar();
+      this.saveSettings();
+      this.resetDrillSession();
+    });
+    this.btnSubtagClearEl?.addEventListener("click", () => {
+      const prof = this.settings.profile;
+      const list = this.settings.subTagsByProfile?.[prof];
+      if (!list || list.length === 0) return;
+      this.settings.subTagsByProfile[prof] = [];
+      this.btnSubtagClearEl.blur();
+      this.renderSubtagBar();
       this.saveSettings();
       this.resetDrillSession();
     });
@@ -571,14 +625,14 @@ class AlbionLootApp {
     this.profileSelectEl.title = t("profileTitle");
     const profOpts = {
       mixed: t("profileMixed"),
-      solo_1v1: t("profileSolo"),
-      group_7v7: t("profile7v7"),
-      hauler_budget: t("profileHaulerBudget"),
-      hauler_gucci: t("profileHaulerGucci"),
+      solo: t("profileSolo"),
+      ava_7v7: t("profileAva7v7"),
+      gank: t("profileGank"),
     };
     Array.from(this.profileSelectEl.options).forEach((opt) => {
       if (profOpts[opt.value]) opt.textContent = profOpts[opt.value];
     });
+    this.renderSubtagBar();
 
     this.drillSelectEl.title = t("drillTitle");
     const drillOpts = { endless: t("drillEndless"), manual: t("drillManual") };
@@ -592,7 +646,15 @@ class AlbionLootApp {
     }
     const pillGrade = document.getElementById("pill-grade");
     if (pillGrade) pillGrade.title = t("statGradeTitle");
-    if (this.roundLocked) this.updateLockBanner();
+    if (this.pillPriorityEl) this.pillPriorityEl.title = t("statPriorityTitle");
+    if (this.roundLocked) {
+      this.updateLockBanner();
+      this.lootGridEl?.querySelectorAll(".inv-slot.is-missed-highval").forEach((slotEl) => {
+        const silver = slotEl.dataset.missedSilver;
+        const badge = slotEl.querySelector(".missed-val-badge");
+        if (silver && badge) badge.textContent = t("missedHighValTag")(silver);
+      });
+    }
 
     // 按钮 title / aria-label / 语言按钮文案
     const btnNextEl = document.getElementById("btn-next-bag");
@@ -673,6 +735,56 @@ class AlbionLootApp {
 
   syncProfileVisibility() {
     this.profileSelectEl.disabled = this.settings.mode !== "pvp";
+    this.renderSubtagBar();
+  }
+
+  renderSubtagBar() {
+    if (!this.subtagBarEl || !this.subtagChipsEl) return;
+    const prof = this.settings.profile;
+    const available = PROFILE_SUBTAGS[prof] || [];
+    const show = this.settings.mode === "pvp" && available.length > 0;
+    this.subtagBarEl.classList.toggle("is-visible", show);
+    if (!show) return;
+
+    const lang = this.settings.lang;
+    const selected = this.settings.subTagsByProfile?.[prof] || [];
+    if (this.subtagBarLabelEl) {
+      this.subtagBarLabelEl.textContent = getText(lang, "subtagLabel");
+    }
+
+    this.subtagChipsEl.innerHTML = "";
+    available.forEach((tag) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "subtag-chip";
+      const active = selected.includes(tag);
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.textContent = getSubtagLabel(lang, tag);
+      btn.addEventListener("click", () => {
+        btn.blur();
+        if (!this.settings.subTagsByProfile) this.settings.subTagsByProfile = { solo: [], ava_7v7: [], gank: [] };
+        const cur = this.settings.subTagsByProfile[prof] || [];
+        const idx = cur.indexOf(tag);
+        if (idx === -1) cur.push(tag);
+        else cur.splice(idx, 1);
+        this.settings.subTagsByProfile[prof] = cur;
+        this.renderSubtagBar();
+        this.saveSettings();
+        this.resetDrillSession();
+      });
+      this.subtagChipsEl.appendChild(btn);
+    });
+
+    if (this.btnSubtagClearEl) {
+      const hasSel = selected.length > 0;
+      this.btnSubtagClearEl.disabled = !hasSel;
+      this.btnSubtagClearEl.classList.toggle("is-clearable", hasSel);
+      this.btnSubtagClearEl.textContent = getText(
+        lang,
+        hasSel ? "subtagClearBtn" : "subtagHintRandom"
+      );
+    }
   }
 
   bindShortcuts() {
@@ -746,6 +858,7 @@ class AlbionLootApp {
     this.lootViewportEl?.classList.remove("is-mosaiced");
     this.mosaicGateEl?.classList.remove("is-open");
     this.metrics.armImmediateRoundNow();
+    this.syncSeenLootRows();
     this.updateTimerBar();
     this.renderMetrics();
   }
@@ -754,14 +867,21 @@ class AlbionLootApp {
     this.backpackSlots = new Array(BACKPACK_CAPACITY).fill(null);
     this.bpScrollSync?.resetScroll();
     this.renderBackpack();
+    if (!this.roundLocked) this.metrics.expandRoundBpCap(BACKPACK_CAPACITY);
   }
 
   applyPlayerLoadout(profileKey) {
     if (!this.generator) return;
     const presetKey =
-      profileKey === "group_7v7"
+      profileKey === "group_7v7" ||
+      profileKey === "ava_7v7" ||
+      profileKey === "ava_chest" ||
+      profileKey === "ava_fight"
         ? "group_7v7"
-        : profileKey === "hauler_budget" || profileKey === "hauler_gucci"
+        : profileKey === "gank" ||
+            String(profileKey || "").startsWith("gank_") ||
+            profileKey === "hauler_budget" ||
+            profileKey === "hauler_gucci"
           ? "gank"
           : "solo_1v1";
     const preset = PLAYER_LOADOUT_PRESETS[presetKey];
@@ -859,6 +979,7 @@ class AlbionLootApp {
     this.lootData = this.generator.generate({
       mode: this.settings.mode,
       profile: this.settings.profile,
+      subTags: this.settings.subTagsByProfile?.[this.settings.profile] || [],
       trashRate: this.settings.trashRate,
       minItems: 10,
       maxItemsOverride: 0,
@@ -873,12 +994,23 @@ class AlbionLootApp {
       this.mosaicSubEl.textContent = getText(this.settings.lang, "mosaicSubFmt")(limitSec);
     }
 
-    const validTargets = this.lootData.slots.filter((x) => x && !x.isTrash).length;
+    const validSlots = [];
+    this.lootData.slots.forEach((it, index) => {
+      if (it && !it.isTrash) {
+        validSlots.push({
+          index,
+          value: (it.estValue || 0) * (it.count || 1),
+        });
+      }
+    });
+    const bpFreeSlots = Math.max(1, this.backpackSlots.filter((x) => x === null).length);
     const limitMs = limitSec * 1000;
-    this.metrics.startNewRound(validTargets, {
+    this.metrics.startNewRound(validSlots.length, {
       immediateStart: limitSec > 0 && !needMosaic,
       totalRows: this.lootData.totalRows || 4,
       timeLimitMs: limitMs,
+      validSlots,
+      bpFreeSlots,
     });
 
     const loadoutProfile =
@@ -887,6 +1019,7 @@ class AlbionLootApp {
 
     this.lootScrollSync?.resetScroll();
     this.renderLootPanel();
+    this.syncSeenLootRows();
     this.updateTimerBar();
     this.renderMetrics();
   }
@@ -927,6 +1060,7 @@ class AlbionLootApp {
     requestAnimationFrame(() => {
       this.lootScrollSync?.syncThumb();
       this.updateLootFadeMask();
+      this.syncSeenLootRows();
     });
   }
 
@@ -1202,24 +1336,16 @@ class AlbionLootApp {
   }
 
   canFitInBackpack(item, preferredSlot = null) {
-    if (preferredSlot !== null) {
-      const existing = this.backpackSlots[preferredSlot];
-      if (!existing) return true;
-      if (
-        existing.id === item.id &&
-        (existing.quality || 0) === (item.quality || 0) &&
-        item.stackable
-      ) {
-        return true;
-      }
-      return this.backpackSlots.some((x) => x === null);
-    }
-
     if (item.stackable) {
       const canStack = this.backpackSlots.some(
         (x) => x && x.id === item.id && (x.quality || 0) === (item.quality || 0)
       );
       if (canStack) return true;
+    }
+    if (preferredSlot !== null) {
+      const existing = this.backpackSlots[preferredSlot];
+      if (!existing) return true;
+      return this.backpackSlots.some((x) => x === null);
     }
     return this.backpackSlots.some((x) => x === null);
   }
@@ -1253,6 +1379,17 @@ class AlbionLootApp {
 
   addItemToBackpack(item, preferredSlot = null) {
     if (!this.canFitInBackpack(item, preferredSlot)) return false;
+
+    if (item.stackable) {
+      const matchIdx = this.backpackSlots.findIndex(
+        (x) => x && x.id === item.id && (x.quality || 0) === (item.quality || 0)
+      );
+      if (matchIdx !== -1) {
+        this.backpackSlots[matchIdx].count += item.count;
+        this.updateBpSlotDom(matchIdx);
+        return true;
+      }
+    }
 
     if (preferredSlot !== null) {
       const existing = this.backpackSlots[preferredSlot];
@@ -1305,6 +1442,7 @@ class AlbionLootApp {
     }
 
     this.sound.play("pickup");
+    this.syncSeenLootRows();
 
     if (item.isTrash) {
       this.metrics.recordTrashPickup();
@@ -1312,7 +1450,7 @@ class AlbionLootApp {
         this.spawnFloatingHint(srcEl, getText(this.settings.lang, "hintTrash"), "error");
       }
     } else {
-      this.metrics.recordValidPickup();
+      this.metrics.recordValidPickup(lootIdx);
     }
 
     this.lootData.slots[lootIdx] = null;
@@ -1364,6 +1502,8 @@ class AlbionLootApp {
     if (confirmed) {
       this.sound.play("destroy");
       if (zone === "loot") {
+        const doomed = this.lootData.slots[index];
+        if (doomed && !doomed.isTrash) this.metrics.markLootSlotRemoved(index);
         this.lootData.slots[index] = null;
         this.updateLootSlotDom(index);
         this.checkRoundComplete("cleared");
@@ -1388,7 +1528,7 @@ class AlbionLootApp {
         break;
       }
       moved = true;
-      if (!it.isTrash) this.metrics.recordValidPickup();
+      if (!it.isTrash) this.metrics.recordValidPickup(idx);
       this.lootData.slots[idx] = null;
       this.addItemToBackpack(it, null);
     }
@@ -1437,6 +1577,9 @@ class AlbionLootApp {
       this.updateGradeStatPill(gradeInfo);
       this.showGradeBurst(gradeInfo);
       this.sound.playGrade(gradeInfo.grade);
+      if (reason === "timeout") {
+        this.highlightMissedHighValueLoot();
+      }
     }
 
     this.updateLockBanner();
@@ -1455,6 +1598,48 @@ class AlbionLootApp {
         }
       }, delayMs);
     }
+  }
+
+  highlightMissedHighValueLoot() {
+    if (!this.lootData || !this.lootGridEl) return;
+    const seenRows = this.metrics.roundSeenRows || new Set([0, 1, 2, 3]);
+    const pickedVals = this.metrics.roundPickupQualities
+      .map((q) => q.value)
+      .filter((v) => v > 0)
+      .sort((a, b) => a - b);
+    const medianPicked =
+      pickedVals.length > 0 ? pickedVals[Math.floor(pickedVals.length / 2)] : 0;
+
+    const candidates = [];
+    this.lootData.slots.forEach((it, idx) => {
+      if (!it || it.isTrash) return;
+      const totalVal = (it.estValue || 0) * (it.count || 1);
+      const row = Math.floor(idx / 4);
+      const minMissedVal = seenRows.has(row)
+        ? pickedVals.length > 0
+          ? Math.max(950_000, medianPicked * 3.5)
+          : 600_000
+        : pickedVals.length > 0
+          ? Math.max(1_800_000, medianPicked * 5.0)
+          : 1_200_000;
+      if (totalVal >= minMissedVal) {
+        candidates.push({ idx, totalVal });
+      }
+    });
+    candidates.sort((a, b) => b.totalVal - a.totalVal);
+
+    const lang = this.settings.lang;
+    candidates.slice(0, 4).forEach(({ idx, totalVal }) => {
+      const slotEl = this.getSlotElement("loot", idx);
+      if (!slotEl) return;
+      const silverText = formatSilver(totalVal);
+      slotEl.classList.add("is-missed-highval");
+      slotEl.dataset.missedSilver = silverText;
+      const badge = document.createElement("span");
+      badge.className = "missed-val-badge";
+      badge.textContent = getText(lang, "missedHighValTag")(silverText);
+      slotEl.appendChild(badge);
+    });
   }
 
   updateLockBanner() {
@@ -1612,6 +1797,15 @@ class AlbionLootApp {
       wrap.appendChild(badge);
     }
 
+    if (typeof gradeInfo.priorityRatio === "number" && gradeInfo.picked > 0) {
+      const sub = document.createElement("div");
+      sub.className = "grade-prio-sub";
+      sub.textContent = getText(this.settings.lang, "gradePrioFmt")(
+        Math.round(gradeInfo.priorityRatio * 100)
+      );
+      wrap.appendChild(sub);
+    }
+
     this.gradeStageEl.appendChild(wrap);
     this.gradeStageEl.classList.add("is-showing");
 
@@ -1740,6 +1934,18 @@ class AlbionLootApp {
     const unit = getText(this.settings.lang, "speedUnit");
     const fmtSpeed = (val) => (this.settings.lang === "en" ? `${val}${unit}` : `${val} ${unit}`);
 
+    if (this.statPriorityEl) {
+      if (s.roundPriorityPct === null) {
+        this.statPriorityEl.textContent = "--";
+        if (this.pillPriorityEl) this.pillPriorityEl.dataset.prioState = "";
+      } else {
+        this.statPriorityEl.textContent = `${Math.round(s.roundPriorityPct)}%`;
+        if (this.pillPriorityEl) {
+          this.pillPriorityEl.dataset.prioState =
+            s.roundPriorityPct >= 90 ? "high" : s.roundPriorityPct < 65 ? "low" : "mid";
+        }
+      }
+    }
     if (this.statRoundSpeedEl) {
       this.statRoundSpeedEl.textContent =
         s.roundValidPickups > 0 && s.roundElapsedMs >= 100

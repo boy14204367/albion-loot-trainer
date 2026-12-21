@@ -39,10 +39,9 @@
       </select>
       <select id="ctrl-profile" class="hud-select" title="敌人画像">
         <option value="mixed">实战随机混合</option>
-        <option value="solo_1v1">1v1 独狼 (10~28格)</option>
-        <option value="group_7v7">7v7 / 小规模 (18~44格)</option>
-        <option value="hauler_budget">（抓鸡）平民运货佬 (32~80格)</option>
-        <option value="hauler_gucci">（抓鸡）土豪运货佬 (44~80格)</option>
+        <option value="solo">1v1 单挑</option>
+        <option value="ava_7v7">阿瓦隆 7v7</option>
+        <option value="gank">（抓鸡）运货佬</option>
       </select>
       <select id="ctrl-drill" class="hud-select" title="练习赛制">
         <option value="endless">无限连刷</option>
@@ -86,6 +85,9 @@
       <div id="pill-grade" class="stat-pill is-grade-pill" title="上一包结算评级 (C ~ SSS)">
         <span class="k" data-i18n="statGrade">上包评级</span><b id="stat-grade">--</b>
       </div>
+      <div id="pill-priority" class="stat-pill" title="本局高价值物品优先拾取率">
+        <span class="k" data-i18n="statPriority">挑货优先</span><b id="stat-priority">--</b>
+      </div>
       <div class="stat-pill"><span class="k" data-i18n="statRoundSpeed">本局速度</span><b id="stat-round-speed">--</b></div>
       <div class="stat-pill"><span class="k" data-i18n="statSpeed">平均速度</span><b id="stat-speed">--</b></div>
       <div class="stat-pill"><span class="k" data-i18n="statRoundAcc">本局准确率</span><b id="stat-round-acc">100.0%</b></div>
@@ -104,6 +106,12 @@
   <!-- 模拟游戏背景训练舞台 -->
   <main id="arena-stage" class="arena-stage">
     <div id="usage-hint" class="usage-hint">按住 <b>Shift + 左键单击</b> 拾取（移动超过 <b>20px</b> 即变拖动） · <b>Space</b> 换包 · <b>R</b> 重置 · <b>P</b> 暂停 · <b>C</b> 清背包 · <b>F</b> 全屏</div>
+
+    <div id="subtag-bar" class="subtag-bar" role="group" aria-label="细分环境子标签">
+      <span id="subtag-bar-label" class="subtag-bar-label">细分环境</span>
+      <div id="subtag-chips" class="subtag-chips"></div>
+      <button id="btn-subtag-clear" type="button" class="subtag-status-chip">不选=随机抽</button>
+    </div>
 
     <!-- 中央拾取框 -->
     <section id="loot-panel" class="parchment-panel loot-panel">

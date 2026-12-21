@@ -722,6 +722,85 @@ POOL_SPECS: list[tuple[str, str, int, int]] = [
     ("T5_ARTEFACT_2H_AXE_AVALON", "loot_rich", 210000, 3),
     ("T7_ARTEFACT_HEAD_PLATE_AVALON", "loot_rich", 880000, 2),
     ("T8_ARTEFACT_ARMOR_LEATHER_AVALON", "loot_rich", 1650000, 2),
+
+    # === 国民低阶高附魔披风 (迷雾/黄洞/黑区/7v7 第一高频) ===
+    ("T4_CAPEITEM_SMUGGLER@2", "cape_low_ench", 185000, 1),
+    ("T4_CAPEITEM_SMUGGLER@3", "cape_low_ench", 480000, 1),
+    ("T4_CAPEITEM_UNDEAD@2", "cape_low_ench", 195000, 1),
+    ("T4_CAPEITEM_UNDEAD@3", "cape_low_ench", 510000, 1),
+    ("T4_CAPEITEM_FW_MARTLOCK@2", "cape_low_ench", 145000, 1),
+    ("T4_CAPEITEM_FW_LYMHURST@2", "cape_low_ench", 150000, 1),
+    ("T4_CAPEITEM_FW_THETFORD@2", "cape_low_ench", 145000, 1),
+    ("T4_CAPEITEM_FW_CAERLEON@3", "cape_low_ench", 390000, 1),
+    ("T4_CAPEITEM_FW_FORTSTERLING@2", "cape_low_ench", 155000, 1),
+    ("T4_CAPEITEM_AVALON@2", "cape_low_ench", 210000, 1),
+
+    # === 缺失高频坐骑 (阿瓦隆恐狼 / 抓鸡灰熊 / 黄洞迷雾经济坐骑) ===
+    ("T6_MOUNT_DIREWOLF", "ava_mount", 420000, 1),
+    ("UNIQUE_MOUNT_BEAR_KEEPER_ADC", "hauler_mount", 650000, 1),
+    ("T5_MOUNT_SPIDER_HELL", "regular_mount", 260000, 1),
+    ("T5_MOUNT_OWL_FW_BRECILIEN", "regular_mount", 290000, 1),
+    ("T2_MOUNT_MULE", "budget_mount", 4500, 1),
+
+    # === 黄洞 / 迷雾 .4 觉醒单挑武器 ===
+    ("T4_2H_WARBOW@4", "awakened", 1150000, 1),
+    ("T4_2H_DUALSWORD@4", "awakened", 1250000, 1),
+    ("T4_2H_BOW_CRYSTAL@4", "awakened", 1850000, 1),
+    ("T5_2H_DOUBLEBLADEDSTAFF_CRYSTAL@4", "awakened", 2450000, 1),
+    ("T6_MAIN_CURSEDSTAFF_AVALON@4", "awakened", 3800000, 1),
+
+    # === 阿瓦隆 7v7 高频团战装与切装 ===
+    ("T7_2H_POLEHAMMER@2", "ava_gear", 620000, 1),
+    ("T6_MAIN_HOLYSTAFF_MORGANA@2", "ava_gear", 560000, 1),
+    ("T6_2H_SHAPESHIFTER_SET1@2", "ava_gear", 780000, 1),
+    ("T5_ARMOR_CLOTH_AVALON@3", "ava_gear", 890000, 1),
+    ("T6_ARMOR_CLOTH_FEY@3", "ava_gear", 1450000, 1),
+    ("T6_HEAD_CLOTH_FEY@3", "ava_gear", 920000, 1),
+    ("T4_ARMOR_LEATHER_ROYAL@2", "ava_gear", 185000, 1),
+    ("T6_ARMOR_PLATE_KEEPER@3", "ava_gear", 1350000, 1),
+
+    # === 阿瓦隆 / 抓鸡 / 黄洞特色药水与食物 ===
+    ("T3_POTION_MOB_RESET@2", "ava_consumable", 8500, 10),
+    ("T5_POTION_MOB_RESET", "ava_consumable", 6500, 10),
+    ("T8_POTION_LAVA", "mid", 22000, 8),
+    ("T6_POTION_GATHER", "gather_consumable", 14000, 8),
+    ("T7_MEAL_ROAST_FISH@2", "mid", 38000, 8),
+    ("T8_MEAL_STEW_FISH@2", "gucci", 68000, 8),
+    ("T7_FISH_FRESHWATER_ALL_COMMON", "budget", 9500, 10),
+
+    # === 满载采集佬 / 迷雾采打双修 (工装 + 工具 + 劳工日志 + 高附魔原矿/木/皮/纤/石) ===
+    ("T8_ARMOR_GATHERER_ORE", "gather_gear", 520000, 1),
+    ("T8_ARMOR_GATHERER_HIDE", "gather_gear", 540000, 1),
+    ("T8_HEAD_GATHERER_HIDE", "gather_gear", 280000, 1),
+    ("T8_SHOES_GATHERER_HIDE", "gather_gear", 270000, 1),
+    ("T5_2H_TOOL_PICK_AVALON", "gather_tool", 145000, 1),
+    ("T6_2H_TOOL_HAMMER", "gather_tool", 42000, 1),
+    ("T8_2H_TOOL_AXE", "gather_tool", 360000, 1),
+    ("T8_2H_TOOL_KNIFE", "gather_tool", 380000, 1),
+    ("T5_JOURNAL_ORE_EMPTY", "gather_journal", 4500, 10),
+    ("T6_JOURNAL_ORE_FULL", "gather_journal", 52000, 10),
+    ("T6_JOURNAL_HIDE_EMPTY", "gather_journal", 8500, 10),
+    ("T6_JOURNAL_HIDE_FULL", "gather_journal", 64000, 10),
+    ("T6_JOURNAL_WOOD_EMPTY", "gather_journal", 8500, 10),
+    ("T6_JOURNAL_WOOD_FULL", "gather_journal", 54000, 10),
+    ("T4_ORE_LEVEL3@3", "gather_raw", 4800, 45),
+    ("T6_ORE_LEVEL2@2", "gather_raw", 22000, 35),
+    ("T5_WOOD_LEVEL2@2", "gather_raw", 9200, 40),
+    ("T7_WOOD_LEVEL1@1", "gather_raw", 18000, 35),
+    ("T5_HIDE_LEVEL2@2", "gather_raw", 11000, 40),
+    ("T5_FIBER_LEVEL2@2", "gather_raw", 9800, 40),
+    ("T6_ROCK_LEVEL2@2", "gather_raw", 16000, 35),
+    ("T6_LEATHER_LEVEL3@3", "loot_rich", 145000, 30),
+
+    # === 开箱 / 王座 / 恶魔箱专属财宝、神器与绑定书 ===
+    ("T3_SKILLBOOK_NONTRADABLE", "pve_tome", 0, 12),
+    ("TREASURE_DECORATIVE_RARITY2", "chest_treasure", 18000, 8),
+    ("TREASURE_RITUAL_RARITY2", "chest_treasure", 22000, 8),
+    ("TREASURE_TRIBAL_RARITY3", "chest_treasure", 78000, 6),
+    ("TREASURE_KNOWLEDGE_RARITY3", "chest_treasure", 82000, 6),
+    ("T6_ARTEFACT_2H_SHAPESHIFTER_HELL", "chest_artefact", 190000, 8),
+    ("T7_ARTEFACT_MAIN_NATURESTAFF_KEEPER", "chest_artefact", 140000, 6),
+    ("T6_ARTEFACT_ARMOR_CLOTH_FEY", "chest_artefact", 240000, 6),
 ]
 
 
@@ -1043,6 +1122,169 @@ def refresh_prices_only() -> None:
     print(f"[Market] Updated {updated}/{len(pool)} items in {pool_path}")
 
 
+def extend_pool_incremental() -> None:
+    """增量扩充 data/loot-pool.json：仅拉取新增 POOL_SPECS 的图标与欧服实价，保留现有项。"""
+    cat_path = DATA_DIR / "albion-items-catalog.json"
+    pool_path = DATA_DIR / "loot-pool.json"
+    if not cat_path.exists() or not pool_path.exists():
+        raise FileNotFoundError("Missing catalog or loot-pool json")
+
+    catalog_list = json.loads(cat_path.read_text(encoding="utf-8"))
+    cat_by_id = {c["id"]: c for c in catalog_list}
+    existing_pool = json.loads(pool_path.read_text(encoding="utf-8"))
+    existing_by_id = {it["id"]: it for it in existing_pool}
+
+    dedup: dict[str, tuple[str, str, int, int]] = {}
+    for spec in POOL_SPECS:
+        dedup[spec[0]] = spec
+
+    new_specs: list[tuple[str, str, int, int]] = []
+    for iid, role, est_val, max_stack in dedup.values():
+        if iid in existing_by_id:
+            existing_by_id[iid]["role"] = role
+            existing_by_id[iid]["maxStack"] = max_stack
+        else:
+            new_specs.append((iid, role, est_val, max_stack))
+
+    if not new_specs:
+        with open(pool_path, "w", encoding="utf-8") as f:
+            json.dump(existing_pool, f, ensure_ascii=False, indent=2)
+        print(f"[Extend] No new items to download; updated roles across {len(existing_pool)} items.")
+        return
+
+    tasks: list[tuple[str, int, Path, bool]] = []
+    meta_by_id: dict[str, dict] = {}
+    for iid, role, est_val, max_stack in new_specs:
+        base_id = iid.split("@")[0]
+        cat_info = cat_by_id.get(base_id, {})
+        slot = cat_info.get("slot", "Loot")
+        has_quality = slot in QUALITY_SLOTS
+        safe_base = iid.replace("@", "_e")
+        if has_quality:
+            for q in (1, 2, 3, 4, 5):
+                tasks.append((iid, q, ASSETS_ITEMS / f"{safe_base}_q{q}.png", False))
+        else:
+            tasks.append((iid, 1, ASSETS_ITEMS / f"{safe_base}.png", True))
+        meta_by_id[iid] = {
+            "role": role,
+            "est_val": est_val,
+            "max_stack": max_stack,
+            "base_id": base_id,
+            "slot": slot,
+            "has_quality": has_quality,
+            "safe_base": safe_base,
+            "cat_info": cat_info,
+        }
+
+    print(f"[Extend] Downloading {len(tasks)} icons for {len(new_specs)} new items ...")
+    ok_map: dict[tuple[str, int], bool] = {}
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        fut_map = {ex.submit(download_one, iid, q, dst, fw): (iid, q) for iid, q, dst, fw in tasks}
+        for fut in as_completed(fut_map):
+            ok_map[fut_map[fut]] = fut.result()
+
+    failed_cnt = sum(1 for v in ok_map.values() if not v)
+    print(f"[Extend] Icons: {len(ok_map) - failed_cnt}/{len(ok_map)} succeeded (failed={failed_cnt})")
+
+    eu_prices, _ = fetch_eu_market_values([sp[0] for sp in new_specs])
+
+    added = 0
+    for iid, role, est_val, max_stack in new_specs:
+        m_info = meta_by_id[iid]
+        base_id = m_info["base_id"]
+        ench = int(iid.split("@")[1]) if "@" in iid else 0
+        cat_info = m_info["cat_info"]
+        raw_zh = (cat_info.get("nameZh") or iid).strip()
+        name_zh_display = re.sub(r"\s*\.\d+$", "", raw_zh).strip()
+        m = re.match(r"^T(\d+)_", base_id)
+        tier = int(m.group(1)) if m else cat_info.get("tier", 4)
+        safe_base = m_info["safe_base"]
+        raw_qmap = eu_prices.get(iid, {})
+
+        if m_info["has_quality"]:
+            q_icons = {}
+            for q in (1, 2, 3, 4, 5):
+                if ok_map.get((iid, q)):
+                    q_icons[str(q)] = f"assets/items/{safe_base}_q{q}.png"
+                else:
+                    q_icons[str(q)] = f"{RENDER_BASE}/{iid}.png?size=110&quality={q}"
+            if not any(ok_map.get((iid, q)) for q in (1, 2, 3, 4, 5)):
+                print(f"  [WARN] All quality icons failed for {iid}")
+                continue
+            q_vals: dict[str, int] = {}
+            if raw_qmap:
+                avail_qs = sorted(raw_qmap.keys())
+                for q in (1, 2, 3, 4):
+                    if q in raw_qmap:
+                        q_vals[str(q)] = raw_qmap[q]
+                    else:
+                        nearest = min(avail_qs, key=lambda x: abs(x - q))
+                        q_vals[str(q)] = raw_qmap[nearest]
+                q_vals["5"] = raw_qmap[5] if 5 in raw_qmap else round(q_vals["4"] * 2.2)
+            else:
+                q_vals = {
+                    "1": est_val,
+                    "2": round(est_val * 1.03),
+                    "3": round(est_val * 1.08),
+                    "4": round(est_val * 1.18),
+                    "5": round(est_val * 1.85),
+                }
+            existing_pool.append({
+                "id": iid,
+                "baseId": base_id,
+                "tier": tier if tier else 4,
+                "enchant": ench,
+                "nameZh": name_zh_display,
+                "nameEn": cat_info.get("nameEn", iid),
+                "category": cat_info.get("category", "道具"),
+                "slot": m_info["slot"],
+                "handedness": cat_info.get("handedness", ""),
+                "stackable": bool(cat_info.get("stackable", max_stack > 1)),
+                "maxStack": max_stack,
+                "estValue": q_vals["1"],
+                "qualityValues": q_vals,
+                "role": role,
+                "hasQuality": True,
+                "qualityIcons": q_icons,
+                "localIcon": q_icons.get("1") or next(iter(q_icons.values())),
+                "cdnIcon": f"{RENDER_BASE}/{iid}.png?size=110&quality=1",
+            })
+            added += 1
+        else:
+            if not ok_map.get((iid, 1)):
+                print(f"  [WARN] Failed icon: {iid}")
+                continue
+            if "NONTRADABLE" in iid:
+                real_val = 0
+            elif raw_qmap:
+                real_val = raw_qmap.get(1) or next(iter(raw_qmap.values()))
+            else:
+                real_val = est_val
+            existing_pool.append({
+                "id": iid,
+                "baseId": base_id,
+                "tier": tier if tier else 4,
+                "enchant": ench,
+                "nameZh": name_zh_display,
+                "nameEn": cat_info.get("nameEn", iid),
+                "category": cat_info.get("category", "道具"),
+                "slot": m_info["slot"],
+                "handedness": cat_info.get("handedness", ""),
+                "stackable": bool(cat_info.get("stackable", max_stack > 1)),
+                "maxStack": max_stack,
+                "estValue": real_val,
+                "role": role,
+                "hasQuality": False,
+                "localIcon": f"assets/items/{safe_base}.png",
+                "cdnIcon": f"{RENDER_BASE}/{iid}.png?size=110&quality=1",
+            })
+            added += 1
+
+    with open(pool_path, "w", encoding="utf-8") as f:
+        json.dump(existing_pool, f, ensure_ascii=False, indent=2)
+    print(f"[Extend] Added {added}/{len(new_specs)} items. Total loot-pool size: {len(existing_pool)}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build assets, catalog, and EU market prices for Albion Loot Trainer.")
     parser.add_argument(
@@ -1057,6 +1299,11 @@ def main() -> None:
         help="Only refresh EU market values in data/loot-pool.json (stdlib only, no icon/catalog rebuild).",
     )
     parser.add_argument(
+        "--extend-pool",
+        action="store_true",
+        help="Incrementally add new POOL_SPECS items, icons, and EU market prices into data/loot-pool.json.",
+    )
+    parser.add_argument(
         "--refresh-items",
         action="store_true",
         help="Force re-download of ao-bin-dumps formatted/items.json into .cache/.",
@@ -1067,6 +1314,10 @@ def main() -> None:
     if args.prices_only:
         refresh_prices_only()
         print("[Done] Market prices refreshed.")
+        return
+    if args.extend_pool:
+        extend_pool_incremental()
+        print("[Done] Pool extended.")
         return
 
     if args.raw_assets_dir is not None:

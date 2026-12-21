@@ -10,10 +10,12 @@ export const I18N = {
     modeChest: "抢箱子 (PVE 宝箱)",
     profileTitle: "敌人画像",
     profileMixed: "实战随机混合",
-    profileSolo: "1v1 独狼 (10~28格)",
-    profile7v7: "7v7 / 小规模 (18~44格)",
-    profileHaulerBudget: "（抓鸡）平民运货佬 (32~80格)",
-    profileHaulerGucci: "（抓鸡）土豪运货佬 (44~80格)",
+    profileSolo: "1v1 单挑",
+    profileAva7v7: "阿瓦隆 7v7",
+    profileGank: "（抓鸡）运货佬",
+    subtagLabel: "细分环境",
+    subtagHintRandom: "不选=随机抽",
+    subtagClearBtn: "✕ 恢复随机",
     drillTitle: "练习赛制",
     drillEndless: "无限连刷",
     drillManual: "手动刷新",
@@ -42,6 +44,10 @@ export const I18N = {
     btnFullscreenTitle: "全屏 (F)",
     statGrade: "上包评级",
     statGradeTitle: "上一包结算评级 (C ~ SSS)",
+    statPriority: "挑货优先",
+    statPriorityTitle: "本局高价值物品优先拾取率（兼顾当前视野与滚轮找货）",
+    gradePrioFmt: (pct) => `挑货 ${pct}%`,
+    missedHighValTag: (valStr) => `漏 ${valStr}`,
     statRoundSpeed: "本局速度",
     statSpeed: "平均速度",
     statRoundAcc: "本局准确率",
@@ -140,10 +146,12 @@ export const I18N = {
     modeChest: "Loot Chest (PVE)",
     profileTitle: "Target Profile",
     profileMixed: "Mixed Random",
-    profileSolo: "1v1 Solo (10~28)",
-    profile7v7: "7v7 / Small Scale (18~44)",
-    profileHaulerBudget: "(Gank) Budget Hauler (32~80)",
-    profileHaulerGucci: "(Gank) Gucci Hauler (44~80)",
+    profileSolo: "1v1 Solo",
+    profileAva7v7: "Avalon 7v7",
+    profileGank: "(Gank) Haulers",
+    subtagLabel: "Sub-tags",
+    subtagHintRandom: "None = Random",
+    subtagClearBtn: "✕ Reset Random",
     drillTitle: "Drill Mode",
     drillEndless: "Endless",
     drillManual: "Manual Next",
@@ -172,6 +180,10 @@ export const I18N = {
     btnFullscreenTitle: "Fullscreen (F)",
     statGrade: "Rank",
     statGradeTitle: "Last Bag Grade (C ~ SSS)",
+    statPriority: "Priority",
+    statPriorityTitle: "High-value pickup priority in current bag (viewport & scroll aware)",
+    gradePrioFmt: (pct) => `PRIO ${pct}%`,
+    missedHighValTag: (valStr) => `MISS ${valStr}`,
     statRoundSpeed: "Round Spd",
     statSpeed: "Avg Spd",
     statRoundAcc: "Round Acc",
@@ -297,6 +309,14 @@ export const QUALITY_NAMES = {
 
 export const PROFILE_LABELS = {
   zh: {
+    solo_mists: "迷雾 1v1",
+    solo_cd: "黄洞 1v1",
+    solo_bz: "黑区独狼",
+    ava_chest: "阿瓦隆 7v7 · 王座金箱",
+    ava_fight: "阿瓦隆 7v7 · 团战缴获",
+    gank_bm: "（抓鸡）黑市军火商",
+    gank_bulk: "（抓鸡）大宗材料跑商",
+    gank_gather: "（抓鸡）满载大采集佬",
     solo_1v1: "1v1 独狼",
     group_7v7: "7v7 / 小规模",
     hauler_budget: "（抓鸡）平民运货佬",
@@ -304,6 +324,14 @@ export const PROFILE_LABELS = {
     chest: "PVE 宝箱",
   },
   en: {
+    solo_mists: "Mists 1v1",
+    solo_cd: "Corrupted 1v1",
+    solo_bz: "BZ Solo",
+    ava_chest: "Avalon 7v7 · Gold Chest",
+    ava_fight: "Avalon 7v7 · 7v7 Fight",
+    gank_bm: "(Gank) BM Arms",
+    gank_bulk: "(Gank) Bulk Hauler",
+    gank_gather: "(Gank) Gatherer",
     solo_1v1: "1v1 Solo",
     group_7v7: "7v7 / Small Scale",
     hauler_budget: "(Gank) Budget Hauler",
@@ -311,6 +339,34 @@ export const PROFILE_LABELS = {
     chest: "PVE Chest",
   },
 };
+
+export const SUBTAG_SHORT_LABELS = {
+  zh: {
+    solo_mists: "迷雾 1v1",
+    solo_cd: "黄洞 1v1",
+    solo_bz: "黑区独狼",
+    ava_chest: "王座金箱",
+    ava_fight: "团战缴获",
+    gank_bm: "黑市军火商",
+    gank_bulk: "大宗材料跑商",
+    gank_gather: "满载大采集佬",
+  },
+  en: {
+    solo_mists: "Mists 1v1",
+    solo_cd: "Corrupted 1v1",
+    solo_bz: "BZ Solo",
+    ava_chest: "Gold Chest",
+    ava_fight: "7v7 Fight",
+    gank_bm: "BM Arms",
+    gank_bulk: "Bulk Mats",
+    gank_gather: "Gatherer",
+  },
+};
+
+export function getSubtagLabel(lang, subtagKey) {
+  const map = SUBTAG_SHORT_LABELS[lang] || SUBTAG_SHORT_LABELS.zh;
+  return map[subtagKey] || subtagKey;
+}
 
 export function getText(lang, key) {
   const dict = I18N[lang] || I18N.zh;

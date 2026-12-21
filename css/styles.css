@@ -530,6 +530,8 @@ html[lang="en"] .hud-select {
 
 .stat-pill.is-warn b { color: #ffba52; }
 .stat-pill.is-err b { color: #ff6961; }
+#pill-priority[data-prio-state="high"] b { color: #ffd978; }
+#pill-priority[data-prio-state="low"] b { color: #ffba52; }
 
 .is-grade-pill[data-grade="SSS"] b {
   color: #ffdf6e;
@@ -594,10 +596,100 @@ html[lang="en"] .hud-select {
 .usage-hint {
   position: absolute;
   left: 14px;
-  top: calc(var(--topbar-h) + 12px);
+  top: calc(var(--topbar-h) + 8px);
   font-size: 12px;
   color: rgba(235, 224, 206, 0.58);
   pointer-events: none;
+}
+
+.subtag-bar {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--topbar-h) + 34px);
+  transform: translateX(-54%);
+  z-index: 35;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(42, 45, 52, 0.94) 0%, rgba(21, 22, 26, 0.94) 100%);
+  border: 1.5px solid #6f5226;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.65);
+}
+
+.subtag-bar.is-visible {
+  display: flex;
+}
+
+.subtag-bar-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b99a66;
+  white-space: nowrap;
+}
+
+.subtag-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.subtag-chip {
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid #59462c;
+  background: rgba(34, 36, 42, 0.9);
+  color: #cfc3ad;
+  font-family: var(--ui-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 120ms ease;
+  white-space: nowrap;
+}
+
+.subtag-chip:hover {
+  border-color: #c89a47;
+  color: #fff0cc;
+}
+
+.subtag-chip.is-active {
+  background: linear-gradient(180deg, #f3d79e 0%, #d4a664 55%, #b17d3b 100%);
+  border-color: #4a3016;
+  color: #2b1809;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.75),
+    0 0 8px rgba(233, 181, 79, 0.4);
+}
+
+.subtag-status-chip {
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px dashed rgba(185, 154, 102, 0.45);
+  background: transparent;
+  color: #a99573;
+  font-family: var(--ui-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.subtag-status-chip.is-clearable {
+  border-style: solid;
+  border-color: rgba(233, 181, 79, 0.55);
+  color: #f2cf83;
+  cursor: pointer;
+}
+
+.subtag-status-chip.is-clearable:hover {
+  filter: brightness(1.16);
 }
 
 .usage-hint b {
@@ -690,6 +782,47 @@ html[lang="en"] .hud-select {
 
 .loot-panel.is-round-locked #loot-grid .inv-slot[data-has-item="1"]:hover::after {
   display: none;
+}
+
+.loot-panel.is-round-locked #loot-grid .inv-slot.is-missed-highval {
+  opacity: 1 !important;
+  filter: none !important;
+  z-index: 3;
+}
+
+.loot-panel.is-round-locked #loot-grid .inv-slot.is-missed-highval::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 9px;
+  border: 2px solid #ffd257;
+  box-shadow: 0 0 10px rgba(255, 206, 72, 0.8), inset 0 0 8px rgba(255, 206, 72, 0.32);
+  pointer-events: none;
+  z-index: 4;
+  animation: missedGoldPulse 1.1s ease-in-out infinite alternate;
+}
+
+.missed-val-badge {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  z-index: 5;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(24, 16, 6, 0.9);
+  border: 1px solid #f5c451;
+  color: #ffe28a;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes missedGoldPulse {
+  0% { filter: brightness(0.92); }
+  100% { filter: brightness(1.18); }
 }
 
 .loot-lock-banner {
@@ -1847,6 +1980,40 @@ html[lang="en"] .hud-select {
   background: linear-gradient(90deg, #ffffff, #ffcf4d, #ff4b28);
   box-shadow: 0 0 10px rgba(255, 180, 60, 0.95);
   animation: gradeSparkFly 760ms ease-out forwards;
+}
+
+.grade-prio-sub {
+  position: relative;
+  z-index: 3;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(18, 16, 14, 0.82);
+  border: 1px solid rgba(233, 181, 79, 0.48);
+  font-family: var(--ui-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #f3dfb6;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  animation: gradeFloatCBA 900ms ease-out forwards;
+}
+
+.is-tier-sss .grade-prio-sub {
+  animation-duration: 1320ms;
+}
+
+.is-tier-ss .grade-prio-sub {
+  animation-duration: 1080ms;
+}
+
+.is-tier-s .grade-prio-sub {
+  animation-duration: 940ms;
+}
+
+.is-tier-cba .grade-prio-sub {
+  animation-duration: 720ms;
 }
 
 .drift-label {
