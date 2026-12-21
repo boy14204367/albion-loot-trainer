@@ -229,7 +229,7 @@ function pushOrMergeLootItem(list, item, maxCap = 999) {
 export const PROFILE_SUBTAGS = {
   mixed: [],
   solo: ["solo_mists", "solo_cd", "solo_bz"],
-  ava_7v7: ["ava_chest", "ava_fight"],
+  ava_7v7: [],
   gank: ["gank_bm", "gank_bulk", "gank_gather"],
 };
 
@@ -237,8 +237,7 @@ const ALL_LEAF_PROFILES = [
   "solo_mists",
   "solo_cd",
   "solo_bz",
-  "ava_chest",
-  "ava_fight",
+  "ava_7v7",
   "gank_bm",
   "gank_bulk",
   "gank_gather",
@@ -248,8 +247,7 @@ const MIXED_LEAF_WEIGHTS = [
   ["solo_mists", 0.22],
   ["solo_cd", 0.14],
   ["solo_bz", 0.14],
-  ["ava_chest", 0.12],
-  ["ava_fight", 0.12],
+  ["ava_7v7", 0.24],
   ["gank_bm", 0.1],
   ["gank_bulk", 0.08],
   ["gank_gather", 0.08],
@@ -259,8 +257,7 @@ const LEAF_PROFILE_LABELS_ZH = {
   solo_mists: "迷雾 1v1",
   solo_cd: "黄洞 1v1",
   solo_bz: "黑区独狼",
-  ava_chest: "阿瓦隆 7v7 · 王座金箱",
-  ava_fight: "阿瓦隆 7v7 · 团战缴获",
+  ava_7v7: "阿瓦隆 7v7",
   gank_bm: "（抓鸡）黑市军火商",
   gank_bulk: "（抓鸡）大宗材料跑商",
   gank_gather: "（抓鸡）满载大采集佬",
@@ -382,8 +379,16 @@ export class LootGenerator {
   chooseProfile(profileSetting, subTags = []) {
     let normalized = profileSetting || "mixed";
     if (normalized === "solo_1v1") normalized = "solo";
-    else if (normalized === "group_5v5" || normalized === "group_7v7") normalized = "ava_7v7";
-    else if (normalized === "hauler_budget" || normalized === "hauler_gucci") normalized = "gank";
+    else if (
+      normalized === "group_5v5" ||
+      normalized === "group_7v7" ||
+      normalized === "ava_chest" ||
+      normalized === "ava_fight"
+    ) {
+      normalized = "ava_7v7";
+    } else if (normalized === "hauler_budget" || normalized === "hauler_gucci") {
+      normalized = "gank";
+    }
 
     if (ALL_LEAF_PROFILES.includes(normalized)) return normalized;
 
@@ -473,21 +478,11 @@ export class LootGenerator {
     return shuffleArray(kit).slice(0, keepN);
   }
 
-  // 簇2：开箱战利品簇（绿/蓝箱 vs 阿瓦隆王座金箱）
-  buildChestCluster({ bigAva = false, includeBound = true, includeGearDrop = true } = {}) {
+  // 簇2：开箱战利品簇（绿/蓝箱 vs 阿瓦隆王座金箱；PVP 绝不掉落绑定银币袋与绑定洞察书）
+  buildChestCluster({ bigAva = false, includeGearDrop = true } = {}) {
     const out = [];
-    if (includeBound && this.silverBagPool.length > 0 && Math.random() < (bigAva ? 0.5 : 0.75)) {
-      out.push(cloneItem(pickOne(this.silverBagPool), randInt(2, bigAva ? 18 : 12)));
-    }
-    const tomeCandidates = bigAva
-      ? this.tradableTomes.length > 0
-        ? this.tradableTomes
-        : this.tomesPool
-      : includeBound
-        ? this.tomesPool
-        : this.tradableTomes;
-    if (tomeCandidates.length > 0 && Math.random() < 0.85) {
-      out.push(cloneItem(pickOne(tomeCandidates), randInt(1, bigAva ? 12 : 6)));
+    if (this.tradableTomes.length > 0 && Math.random() < 0.85) {
+      out.push(cloneItem(pickOne(this.tradableTomes), randInt(1, bigAva ? 12 : 6)));
     }
 
     const runeCnt = randInt(bigAva ? 3 : 2, bigAva ? 5 : 4);
@@ -618,7 +613,7 @@ export class LootGenerator {
   generatePvp({ profile = "mixed", subTags = [], trashRate = 0.4, minItems = 10, maxItemsOverride = 0 }) {
     const chosenProfile = this.chooseProfile(profile, subTags);
 
-    // 确定目标总格数（黄洞偏少 10~28；迷雾 10~38；黑区独狼 14~32；7v7 16~44；抓鸡最高 80=20行）
+    // 确定目标总格数（黄洞偏少 10~28；迷雾 10~38；黑区独狼 14~32；阿瓦隆7v7 18~42；抓鸡最高 80=20行）
     let targetTotal;
     if (chosenProfile === "solo_mists") {
       targetTotal = randInt(Math.max(10, minItems), 34);
@@ -626,10 +621,8 @@ export class LootGenerator {
       targetTotal = randInt(Math.max(10, minItems), 28);
     } else if (chosenProfile === "solo_bz") {
       targetTotal = randInt(14, 32);
-    } else if (chosenProfile === "ava_chest") {
-      targetTotal = randInt(16, 36);
-    } else if (chosenProfile === "ava_fight") {
-      targetTotal = randInt(20, 44);
+    } else if (chosenProfile === "ava_7v7") {
+      targetTotal = randInt(18, 42);
     } else if (chosenProfile === "gank_bm") {
       targetTotal = randInt(32, 76);
     } else if (chosenProfile === "gank_bulk") {
@@ -655,7 +648,7 @@ export class LootGenerator {
       gearRoles = Math.random() < 0.5 ? ["gucci", "mid"] : ["mid"];
     } else if (chosenProfile === "solo_bz") {
       gearRoles = Math.random() < 0.28 ? ["mid", "gucci"] : ["mid", "budget"];
-    } else if (chosenProfile === "ava_chest" || chosenProfile === "ava_fight") {
+    } else if (chosenProfile === "ava_7v7") {
       gearRoles = Math.random() < 0.45 ? ["gucci", "mid", "ava_gear"] : ["mid", "ava_gear"];
     } else if (chosenProfile === "gank_bm") {
       gearRoles = Math.random() < 0.3 ? ["mid", "budget"] : ["budget"];
@@ -670,7 +663,7 @@ export class LootGenerator {
     let mainHandTpl;
     if (chosenProfile === "solo_cd" && this.awakenedWeapons.length > 0 && Math.random() < 0.35) {
       mainHandTpl = pickOne(this.awakenedWeapons);
-    } else if ((chosenProfile === "ava_chest" || chosenProfile === "ava_fight") && Math.random() < 0.4) {
+    } else if (chosenProfile === "ava_7v7" && Math.random() < 0.4) {
       const avaMhs = this.avaGearPool.filter((x) => x.slot === "MainHand");
       mainHandTpl = avaMhs.length ? pickOne(avaMhs) : this.pickFromSlot("MainHand", gearRoles);
     } else if (chosenProfile === "gank_gather") {
@@ -697,7 +690,7 @@ export class LootGenerator {
       eqItems.push(cloneItem(gs.length ? pickOne(gs) : this.pickFromSlot("Shoes", ["budget", "mid"]), null, "eq_budget"));
     } else {
       const pickArmorSlot = (slot) => {
-        if ((chosenProfile === "ava_chest" || chosenProfile === "ava_fight") && Math.random() < 0.45) {
+        if (chosenProfile === "ava_7v7" && Math.random() < 0.45) {
           const avaSlot = this.avaGearPool.filter((x) => x.slot === slot);
           if (avaSlot.length > 0) return pickOne(avaSlot);
         }
@@ -730,7 +723,6 @@ export class LootGenerator {
     const hasGucciGear = eqItems.some(isGucciItem);
     let mountTpl = null;
     if (chosenProfile === "solo_mists") {
-      // 迷雾哪怕穿8.3也有 65% 骑 T3马/T4马/T4鹿/湿地龙/猫头鹰
       if (Math.random() < 0.65) {
         mountTpl = this.pickByIds(
           ["T3_MOUNT_HORSE", "T4_MOUNT_HORSE", "T4_MOUNT_GIANTSTAG", "T5_MOUNT_SWAMPDRAGON_FW_THETFORD", "T5_MOUNT_OWL_FW_BRECILIEN"],
@@ -740,7 +732,6 @@ export class LootGenerator {
         mountTpl = this.pickFromSlot("Mount", hasGucciGear ? ["gucci_mount", "regular_mount"] : ["regular_mount"]);
       }
     } else if (chosenProfile === "solo_cd") {
-      // 黄洞 85% 经济坐骑，15% 进洞后未骑马/无坐骑
       if (Math.random() < 0.85) {
         mountTpl = this.pickByIds(
           ["T3_MOUNT_HORSE", "T4_MOUNT_GIANTSTAG", "T5_MOUNT_SPIDER_HELL", "T5_MOUNT_OWL_FW_BRECILIEN"],
@@ -748,13 +739,12 @@ export class LootGenerator {
         );
       }
     } else if (chosenProfile === "solo_bz") {
-      // 黑区独狼绝不骑 T3 马，主打迅爪/鹿/驼鹿/装甲马/野猪
       mountTpl = this.pickByIds(
         ["T5_MOUNT_COUGAR_KEEPER@1", "T4_MOUNT_GIANTSTAG", "T6_MOUNT_GIANTSTAG_MOOSE", "T5_MOUNT_ARMORED_HORSE", "T6_MOUNT_ARMORED_HORSE", "T7_MOUNT_DIREBOAR"],
         this.bySlot.get("Mount"),
         (m) => m.id !== "T3_MOUNT_HORSE"
       );
-    } else if (chosenProfile === "ava_chest" || chosenProfile === "ava_fight") {
+    } else if (chosenProfile === "ava_7v7") {
       if (Math.random() < 0.8) {
         mountTpl = this.pickByIds(
           ["T6_MOUNT_DIREWOLF", "T6_MOUNT_DIREWOLF", "T5_MOUNT_HORSE", "T6_MOUNT_HORSE", "T5_MOUNT_COUGAR_KEEPER@1"],
@@ -772,7 +762,6 @@ export class LootGenerator {
         this.bySlot.get("Mount")
       );
     } else {
-      // gank_gather
       mountTpl = this.pickByIds(
         ["T6_MOUNT_GIANTSTAG_MOOSE", "UNIQUE_MOUNT_BEAR_KEEPER_ADC", "T7_MOUNT_DIREBOAR", "T7_MOUNT_SWAMPDRAGON", "T5_MOUNT_DIREBEAR_FW_FORTSTERLING"],
         this.bySlot.get("Mount")
@@ -785,7 +774,7 @@ export class LootGenerator {
     // 药水 & 食物
     if (Math.random() < 0.9) {
       let potTpl;
-      if (chosenProfile === "ava_chest" || chosenProfile === "ava_fight") {
+      if (chosenProfile === "ava_7v7") {
         potTpl = this.pickByIds(["T7_POTION_STONESKIN@1", "T7_POTION_REVIVE@1", "T8_POTION_TORNADO@1", "T8_POTION_COOLDOWN@1"], this.bySlot.get("Potion"));
       } else if (chosenProfile.startsWith("gank_")) {
         potTpl = this.pickByIds(["T8_POTION_CLEANSE", "T7_POTION_REVIVE", "T6_POTION_GATHER"], this.bySlot.get("Potion"));
@@ -807,53 +796,57 @@ export class LootGenerator {
       eqItems.push(cloneItem(foodTpl, randInt(1, 5)));
     }
 
-    // 2. 按真实环境事件簇构造背包内容
+    // 2. 按真实环境事件簇构造背包内容（PVP 严禁出现绑定银币袋及不可交易绑定道具）
+    const isNonTradablePvpBanned = (it) =>
+      !it ||
+      it.role === "pve_silverbag" ||
+      it.role === "pve_tome" ||
+      String(it.id || "").includes("SILVERBAG") ||
+      String(it.id || "").includes("NONTRADABLE");
+
     const invCount = Math.max(0, targetTotal - eqItems.length);
     const invItems = [];
     const equippedStackableIds = new Set(eqItems.filter((x) => x.stackable).map((x) => x.id));
     const pushCluster = (arr) => {
       for (const it of arr) {
+        if (isNonTradablePvpBanned(it)) continue;
         if (it.stackable && equippedStackableIds.has(it.id)) continue;
         pushOrMergeLootItem(invItems, it);
       }
     };
 
+    const isAvaChest = chosenProfile === "ava_7v7" && Math.random() < 0.5;
+
     if (chosenProfile === "solo_mists") {
       const subRoll = Math.random();
       if (subRoll < 0.45) {
-        // 连杀滚雪球：1~2套缴获残装 + 少量迷雾营地符石/书
         const kits = Math.random() < 0.45 ? 2 : 1;
         for (let k = 0; k < kits; k++) {
           pushCluster(this.buildVictimGearCluster({ gearRoles: ["mid", "budget"], capeStyle: "low_ench", mountPool: "cheap", keepRange: [4, 7] }));
         }
         pushCluster(this.buildSwapCluster({ avaMode: false, equippedIds: equippedStackableIds }));
       } else if (subRoll < 0.75) {
-        // 迷雾采打双修
         pushCluster(this.buildGatheringCluster({ heavy: false }));
-        pushCluster(this.buildChestCluster({ bigAva: false, includeBound: true, includeGearDrop: false }));
+        pushCluster(this.buildChestCluster({ bigAva: false, includeGearDrop: false }));
       } else {
-        // 干净单挑
         pushCluster(this.buildSwapCluster({ avaMode: false, equippedIds: equippedStackableIds }));
-        pushCluster(this.buildChestCluster({ bigAva: false, includeBound: true, includeGearDrop: true }));
+        pushCluster(this.buildChestCluster({ bigAva: false, includeGearDrop: true }));
       }
     } else if (chosenProfile === "solo_cd") {
       if (Math.random() < 0.5) {
-        // 干净单挑包 + 少量恶魔箱书/银币袋/符石
         pushCluster(this.buildSwapCluster({ avaMode: false, equippedIds: equippedStackableIds }));
-        pushCluster(this.buildChestCluster({ bigAva: false, includeBound: true, includeGearDrop: false }));
+        pushCluster(this.buildChestCluster({ bigAva: false, includeGearDrop: false }));
       } else {
-        // 连胜未回城大佬：1~2套高阶单挑缴获 + 恶魔箱
         const kits = Math.random() < 0.4 ? 2 : 1;
         for (let k = 0; k < kits; k++) {
           pushCluster(this.buildVictimGearCluster({ gearRoles: ["gucci", "mid", "awakened"], capeStyle: "low_ench", mountPool: "cheap", keepRange: [5, 7] }));
         }
-        pushCluster(this.buildChestCluster({ bigAva: false, includeBound: true, includeGearDrop: true }));
+        pushCluster(this.buildChestCluster({ bigAva: false, includeGearDrop: true }));
       }
     } else if (chosenProfile === "solo_bz") {
-      // 黑区独狼：刷野 + 开放世界开箱主打 (符石/财宝/洞察书/神器/顺手附魔资源)
-      pushCluster(this.buildChestCluster({ bigAva: false, includeBound: true, includeGearDrop: true }));
+      pushCluster(this.buildChestCluster({ bigAva: false, includeGearDrop: true }));
       if (invItems.length + 4 < invCount) {
-        pushCluster(this.buildChestCluster({ bigAva: false, includeBound: true, includeGearDrop: true }));
+        pushCluster(this.buildChestCluster({ bigAva: false, includeGearDrop: true }));
       }
       if (Math.random() < 0.45) {
         pushCluster(this.buildGatheringCluster({ heavy: false }));
@@ -861,25 +854,25 @@ export class LootGenerator {
       if (Math.random() < 0.25) {
         pushCluster(this.buildVictimGearCluster({ gearRoles: ["budget", "mid"], mountPool: "bz_regular", keepRange: [3, 5] }));
       }
-    } else if (chosenProfile === "ava_chest") {
-      // 阿瓦隆 7v7 · 王座金箱
+    } else if (chosenProfile === "ava_7v7") {
       pushCluster(this.buildSwapCluster({ avaMode: true, equippedIds: equippedStackableIds }));
-      pushCluster(this.buildChestCluster({ bigAva: true, includeBound: false, includeGearDrop: true }));
-      if (invItems.length + 4 < invCount) {
-        pushCluster(this.buildChestCluster({ bigAva: true, includeBound: true, includeGearDrop: true }));
-      }
-    } else if (chosenProfile === "ava_fight") {
-      // 阿瓦隆 7v7 · 团战缴获
-      pushCluster(this.buildSwapCluster({ avaMode: true, equippedIds: equippedStackableIds }));
-      const kits = randInt(2, 3);
-      for (let k = 0; k < kits; k++) {
-        pushCluster(this.buildVictimGearCluster({ gearRoles: ["gucci", "mid", "ava_gear"], capeStyle: "normal", mountPool: "ava", keepRange: [5, 8] }));
-      }
-      if (Math.random() < 0.5) {
-        pushCluster(this.buildChestCluster({ bigAva: true, includeBound: false, includeGearDrop: false }));
+      if (isAvaChest) {
+        // 王座金箱产出
+        pushCluster(this.buildChestCluster({ bigAva: true, includeGearDrop: true }));
+        if (invItems.length + 4 < invCount) {
+          pushCluster(this.buildChestCluster({ bigAva: true, includeGearDrop: true }));
+        }
+      } else {
+        // 阿瓦隆团战缴获
+        const kits = randInt(2, 3);
+        for (let k = 0; k < kits; k++) {
+          pushCluster(this.buildVictimGearCluster({ gearRoles: ["gucci", "mid", "ava_gear"], capeStyle: "normal", mountPool: "ava", keepRange: [5, 8] }));
+        }
+        if (Math.random() < 0.5) {
+          pushCluster(this.buildChestCluster({ bigAva: true, includeGearDrop: false }));
+        }
       }
     } else if (chosenProfile === "gank_bm") {
-      // 抓鸡 · 黑市军火商
       let guard = 0;
       while (invItems.length < invCount && guard < invCount * 3 + 30) {
         guard += 1;
@@ -901,7 +894,6 @@ export class LootGenerator {
         }
       }
     } else if (chosenProfile === "gank_bulk") {
-      // 抓鸡 · 大宗材料跑商 (200~999 满组成品材料 + 批发成套团战装)
       let guard = 0;
       while (invItems.length < invCount && guard < invCount * 4 + 30) {
         guard += 1;
@@ -919,17 +911,16 @@ export class LootGenerator {
         }
       }
     } else {
-      // gank_gather: 抓鸡 · 满载大采集佬
       pushCluster(this.buildGatheringCluster({ heavy: true }));
       if (invItems.length + 6 < invCount) {
         pushCluster(this.buildGatheringCluster({ heavy: true }));
       }
       if (Math.random() < 0.7) {
-        pushCluster(this.buildChestCluster({ bigAva: false, includeBound: true, includeGearDrop: false }));
+        pushCluster(this.buildChestCluster({ bigAva: false, includeGearDrop: false }));
       }
     }
 
-    // 按各环境特色补足目标格数 invCount（已去重堆叠）
+    // 按各环境特色补足目标格数 invCount（已去重堆叠 + 屏蔽绑定道具）
     let fillAttempts = 0;
     const maxFillAttempts = Math.max(40, invCount * 5);
     while (invItems.length < invCount && fillAttempts < maxFillAttempts) {
@@ -961,33 +952,35 @@ export class LootGenerator {
           tpl = this.pickFromList(this.runesSoulsRelics);
           stack = randInt(5, 35);
         } else if (r < 0.8) {
-          tpl = this.pickFromList([...this.chestTreasures, ...this.chestArtefacts, ...this.tomesPool]);
+          tpl = this.pickFromList([...this.chestTreasures, ...this.chestArtefacts, ...this.tradableTomes]);
           stack = tpl.stackable ? randInt(1, 6) : 1;
         } else {
           tpl = this.pickFromList(this.gatherRawPool);
           stack = randInt(3, 20);
         }
-      } else if (chosenProfile === "ava_chest") {
-        const r = Math.random();
-        if (r < 0.45) {
-          tpl = this.pickFromList(this.runesSoulsRelics);
-          stack = randInt(25, 180);
-        } else if (r < 0.8) {
-          tpl = this.pickFromList([...this.chestTreasures, ...this.chestArtefacts, ...this.tradableTomes]);
-          stack = tpl.stackable ? randInt(2, 12) : 1;
+      } else if (chosenProfile === "ava_7v7") {
+        if (isAvaChest) {
+          const r = Math.random();
+          if (r < 0.45) {
+            tpl = this.pickFromList(this.runesSoulsRelics);
+            stack = randInt(25, 180);
+          } else if (r < 0.8) {
+            tpl = this.pickFromList([...this.chestTreasures, ...this.chestArtefacts, ...this.tradableTomes]);
+            stack = tpl.stackable ? randInt(2, 12) : 1;
+          } else {
+            tpl = this.pickFromList(this.avaGearPool.length ? this.avaGearPool : this.combatGearPool);
+          }
         } else {
-          tpl = this.pickFromList(this.avaGearPool.length ? this.avaGearPool : this.combatGearPool);
-        }
-      } else if (chosenProfile === "ava_fight") {
-        const r = Math.random();
-        if (r < 0.68) {
-          tpl = this.pickFromList([...this.avaGearPool, ...this.combatGearPool.filter((g) => g.tier >= 6)]);
-        } else if (r < 0.86) {
-          tpl = this.pickFromList(this.runesSoulsRelics);
-          stack = randInt(8, 60);
-        } else {
-          tpl = this.pickFromList(this.potFoodPool);
-          stack = randInt(2, 8);
+          const r = Math.random();
+          if (r < 0.68) {
+            tpl = this.pickFromList([...this.avaGearPool, ...this.combatGearPool.filter((g) => g.tier >= 6)]);
+          } else if (r < 0.86) {
+            tpl = this.pickFromList(this.runesSoulsRelics);
+            stack = randInt(8, 60);
+          } else {
+            tpl = this.pickFromList(this.potFoodPool);
+            stack = randInt(2, 8);
+          }
         }
       } else if (chosenProfile === "gank_bm") {
         tpl = this.pickFromList(this.combatGearPool, (g) => g.tier >= 5);
@@ -996,17 +989,17 @@ export class LootGenerator {
         tpl = this.pickFromList(this.refinedBulkPool);
         stack = randInt(150, 999);
       } else {
-        // gank_gather
         tpl = this.pickFromList(Math.random() < 0.72 ? this.gatherRawPool : this.gatherJournals);
         stack = tpl.stackable ? randInt(8, 55) : 1;
       }
       if (!tpl) tpl = pickOne(this.pool);
+      if (isNonTradablePvpBanned(tpl)) continue;
       if (tpl.stackable && equippedStackableIds.has(tpl.id)) continue;
       pushOrMergeLootItem(invItems, cloneItem(tpl, stack));
     }
 
     // 3. 合并前排与后排，按真实死亡规则独立判定：只有装备碎成废品，药水/食物/资源等损毁直接消失或减数量
-    const combined = [...eqItems, ...invItems];
+    const combined = [...eqItems, ...invItems].filter((it) => !isNonTradablePvpBanned(it));
     let items = [];
     for (const it of combined) {
       for (const rolled of applyDeathRolls(it, trashRate)) {
@@ -1028,10 +1021,11 @@ export class LootGenerator {
           ? this.refinedBulkPool
           : chosenProfile === "gank_gather"
             ? this.gatherRawPool
-            : chosenProfile === "gank_bm" || chosenProfile === "ava_fight"
+            : chosenProfile === "gank_bm" || (chosenProfile === "ava_7v7" && !isAvaChest)
               ? this.combatGearPool
               : this.commonLootPool;
       const tpl = this.pickFromList(fallbackList);
+      if (isNonTradablePvpBanned(tpl)) continue;
       if (tpl.stackable && equippedStackableIds.has(tpl.id)) continue;
       const extra = cloneItem(tpl, tpl.stackable ? randInt(1, Math.min(20, tpl.maxStack || 10)) : 1);
       for (const rolled of applyDeathRolls(extra, trashRate)) {

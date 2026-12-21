@@ -37,12 +37,12 @@
         <option value="pvp">抢包 (PVP 40%碎率)</option>
         <option value="chest">抢箱子 (PVE 宝箱)</option>
       </select>
-      <select id="ctrl-profile" class="hud-select" title="敌人画像">
-        <option value="mixed">实战随机混合</option>
-        <option value="solo">1v1 单挑</option>
-        <option value="ava_7v7">阿瓦隆 7v7</option>
-        <option value="gank">（抓鸡）运货佬</option>
-      </select>
+      <div id="ctrl-profile-menu" class="ao-cascade-wrap" title="敌人画像">
+        <button id="btn-profile-trigger" type="button" class="hud-select ao-cascade-trigger" aria-haspopup="menu" aria-expanded="false">
+          <span id="profile-trigger-text">实战随机混合</span>
+        </button>
+        <div id="profile-dropdown" class="ao-cascade-menu" role="menu"></div>
+      </div>
       <select id="ctrl-drill" class="hud-select" title="练习赛制">
         <option value="endless">无限连刷</option>
         <option value="manual">手动刷新</option>
@@ -106,12 +106,6 @@
   <!-- 模拟游戏背景训练舞台 -->
   <main id="arena-stage" class="arena-stage">
     <div id="usage-hint" class="usage-hint">按住 <b>Shift + 左键单击</b> 拾取（移动超过 <b>20px</b> 即变拖动） · <b>Space</b> 换包 · <b>R</b> 重置 · <b>P</b> 暂停 · <b>C</b> 清背包 · <b>F</b> 全屏</div>
-
-    <div id="subtag-bar" class="subtag-bar" role="group" aria-label="细分环境子标签">
-      <span id="subtag-bar-label" class="subtag-bar-label">细分环境</span>
-      <div id="subtag-chips" class="subtag-chips"></div>
-      <button id="btn-subtag-clear" type="button" class="subtag-status-chip">不选=随机抽</button>
-    </div>
 
     <!-- 中央拾取框 -->
     <section id="loot-panel" class="parchment-panel loot-panel">

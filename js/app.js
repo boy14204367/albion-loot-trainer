@@ -19,7 +19,7 @@ const DEFAULT_SETTINGS = {
   lang: "zh", // zh | en
   mode: "pvp", // pvp | chest
   profile: "mixed", // mixed | solo | ava_7v7 | gank
-  subTagsByProfile: { solo: [], ava_7v7: [], gank: [] },
+  subTagsByProfile: { solo: [], gank: [] },
   drillMode: "endless", // endless | manual
   timeLimitSec: 0, // 0(无限) | 3 | 5 | 10
   autoClearBp: true,
@@ -113,15 +113,24 @@ class AlbionLootApp {
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
       if (saved.profile === "solo_1v1") saved.profile = "solo";
-      else if (saved.profile === "group_5v5" || saved.profile === "group_7v7") saved.profile = "ava_7v7";
-      else if (saved.profile === "hauler_budget" || saved.profile === "hauler_gucci") saved.profile = "gank";
+      else if (
+        saved.profile === "group_5v5" ||
+        saved.profile === "group_7v7" ||
+        saved.profile === "ava_chest" ||
+        saved.profile === "ava_fight"
+      ) {
+        saved.profile = "ava_7v7";
+      } else if (saved.profile === "hauler_budget" || saved.profile === "hauler_gucci") {
+        saved.profile = "gank";
+      }
       if (!["mixed", "solo", "ava_7v7", "gank"].includes(saved.profile)) saved.profile = "mixed";
 
-      const cleanSub = { solo: [], ava_7v7: [], gank: [] };
+      const cleanSub = { solo: [], gank: [] };
       const rawSub = saved.subTagsByProfile || {};
       for (const k of Object.keys(cleanSub)) {
         if (Array.isArray(rawSub[k])) {
-          cleanSub[k] = rawSub[k].filter((t) => (PROFILE_SUBTAGS[k] || []).includes(t));
+          const valid = rawSub[k].filter((t) => (PROFILE_SUBTAGS[k] || []).includes(t));
+          cleanSub[k] = valid.length > 0 ? [valid[0]] : [];
         }
       }
       saved.subTagsByProfile = cleanSub;
@@ -134,7 +143,7 @@ class AlbionLootApp {
       delete saved.lootPanelPos;
       return { ...DEFAULT_SETTINGS, ...saved };
     } catch {
-      return { ...DEFAULT_SETTINGS, subTagsByProfile: { solo: [], ava_7v7: [], gank: [] } };
+      return { ...DEFAULT_SETTINGS, subTagsByProfile: { solo: [], gank: [] } };
     }
   }
 
@@ -185,12 +194,11 @@ class AlbionLootApp {
 
     // HUD controls & stats
     this.modeSelectEl = document.getElementById("ctrl-mode");
-    this.profileSelectEl = document.getElementById("ctrl-profile");
+    this.profileMenuWrapEl = document.getElementById("ctrl-profile-menu");
+    this.profileTriggerEl = document.getElementById("btn-profile-trigger");
+    this.profileTriggerTextEl = document.getElementById("profile-trigger-text");
+    this.profileDropdownEl = document.getElementById("profile-dropdown");
     this.drillSelectEl = document.getElementById("ctrl-drill");
-    this.subtagBarEl = document.getElementById("subtag-bar");
-    this.subtagBarLabelEl = document.getElementById("subtag-bar-label");
-    this.subtagChipsEl = document.getElementById("subtag-chips");
-    this.btnSubtagClearEl = document.getElementById("btn-subtag-clear");
     this.timeSliderEl = document.getElementById("ctrl-time-limit");
     this.timeSliderThumbEl = document.getElementById("time-slider-thumb");
     this.timeOptEls = Array.from(document.querySelectorAll("#ctrl-time-limit .ao-time-opt"));
@@ -314,8 +322,8 @@ class AlbionLootApp {
 
   bindControls() {
     this.modeSelectEl.value = this.settings.mode;
-    this.profileSelectEl.value = this.settings.profile;
     this.drillSelectEl.value = this.settings.drillMode;
+    this.renderProfileMenu();
     this.syncProfileVisibility();
 
     this.modeSelectEl.addEventListener("change", () => {
@@ -325,22 +333,14 @@ class AlbionLootApp {
       this.saveSettings();
       this.resetDrillSession();
     });
-    this.profileSelectEl.addEventListener("change", () => {
-      this.profileSelectEl.blur();
-      this.settings.profile = this.profileSelectEl.value;
-      this.renderSubtagBar();
-      this.saveSettings();
-      this.resetDrillSession();
+    this.profileTriggerEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.toggleProfileMenu();
     });
-    this.btnSubtagClearEl?.addEventListener("click", () => {
-      const prof = this.settings.profile;
-      const list = this.settings.subTagsByProfile?.[prof];
-      if (!list || list.length === 0) return;
-      this.settings.subTagsByProfile[prof] = [];
-      this.btnSubtagClearEl.blur();
-      this.renderSubtagBar();
-      this.saveSettings();
-      this.resetDrillSession();
+    window.addEventListener("pointerdown", (e) => {
+      if (this.profileMenuWrapEl && !this.profileMenuWrapEl.contains(e.target)) {
+        this.closeProfileMenu();
+      }
     });
     this.drillSelectEl.addEventListener("change", () => {
       this.drillSelectEl.blur();
@@ -622,17 +622,9 @@ class AlbionLootApp {
       if (modeOpts[opt.value]) opt.textContent = modeOpts[opt.value];
     });
 
-    this.profileSelectEl.title = t("profileTitle");
-    const profOpts = {
-      mixed: t("profileMixed"),
-      solo: t("profileSolo"),
-      ava_7v7: t("profileAva7v7"),
-      gank: t("profileGank"),
-    };
-    Array.from(this.profileSelectEl.options).forEach((opt) => {
-      if (profOpts[opt.value]) opt.textContent = profOpts[opt.value];
-    });
-    this.renderSubtagBar();
+    if (this.profileMenuWrapEl) this.profileMenuWrapEl.title = t("profileTitle");
+    if (this.profileTriggerEl) this.profileTriggerEl.title = t("profileTitle");
+    this.renderProfileMenu();
 
     this.drillSelectEl.title = t("drillTitle");
     const drillOpts = { endless: t("drillEndless"), manual: t("drillManual") };
@@ -734,56 +726,143 @@ class AlbionLootApp {
   }
 
   syncProfileVisibility() {
-    this.profileSelectEl.disabled = this.settings.mode !== "pvp";
-    this.renderSubtagBar();
+    const disabled = this.settings.mode !== "pvp";
+    if (this.profileTriggerEl) this.profileTriggerEl.disabled = disabled;
+    if (disabled) this.closeProfileMenu();
   }
 
-  renderSubtagBar() {
-    if (!this.subtagBarEl || !this.subtagChipsEl) return;
-    const prof = this.settings.profile;
-    const available = PROFILE_SUBTAGS[prof] || [];
-    const show = this.settings.mode === "pvp" && available.length > 0;
-    this.subtagBarEl.classList.toggle("is-visible", show);
-    if (!show) return;
+  toggleProfileMenu(forceOpen = null) {
+    if (!this.profileMenuWrapEl || !this.profileTriggerEl) return;
+    if (this.profileTriggerEl.disabled && forceOpen !== false) return;
+    const nextOpen =
+      forceOpen === null ? !this.profileMenuWrapEl.classList.contains("is-open") : Boolean(forceOpen);
+    this.profileMenuWrapEl.classList.toggle("is-open", nextOpen);
+    this.profileTriggerEl.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+  }
 
+  closeProfileMenu() {
+    this.toggleProfileMenu(false);
+  }
+
+  selectProfileOption(profileKey, subTag = null) {
+    this.settings.profile = profileKey;
+    if (!this.settings.subTagsByProfile) this.settings.subTagsByProfile = { solo: [], gank: [] };
+    if ((PROFILE_SUBTAGS[profileKey] || []).length > 0) {
+      this.settings.subTagsByProfile[profileKey] = subTag ? [subTag] : [];
+    }
+    this.closeProfileMenu();
+    this.profileTriggerEl?.blur();
+    this.renderProfileMenu();
+    this.saveSettings();
+    this.resetDrillSession();
+  }
+
+  renderProfileMenu() {
     const lang = this.settings.lang;
-    const selected = this.settings.subTagsByProfile?.[prof] || [];
-    if (this.subtagBarLabelEl) {
-      this.subtagBarLabelEl.textContent = getText(lang, "subtagLabel");
+    const t = (k) => getText(lang, k);
+    const prof = this.settings.profile;
+    const activeSubs = this.settings.subTagsByProfile?.[prof] || [];
+    const activeSub = activeSubs[0] || null;
+
+    if (this.profileTriggerTextEl) {
+      let label;
+      if (prof === "solo") {
+        label = activeSub ? getSubtagLabel(lang, activeSub) : t("profileSolo");
+      } else if (prof === "gank") {
+        label = activeSub ? getProfileLabel(lang, activeSub) : t("profileGank");
+      } else if (prof === "ava_7v7") {
+        label = t("profileAva7v7");
+      } else {
+        label = t("profileMixed");
+      }
+      this.profileTriggerTextEl.textContent = label;
     }
 
-    this.subtagChipsEl.innerHTML = "";
-    available.forEach((tag) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "subtag-chip";
-      const active = selected.includes(tag);
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
-      btn.textContent = getSubtagLabel(lang, tag);
-      btn.addEventListener("click", () => {
-        btn.blur();
-        if (!this.settings.subTagsByProfile) this.settings.subTagsByProfile = { solo: [], ava_7v7: [], gank: [] };
-        const cur = this.settings.subTagsByProfile[prof] || [];
-        const idx = cur.indexOf(tag);
-        if (idx === -1) cur.push(tag);
-        else cur.splice(idx, 1);
-        this.settings.subTagsByProfile[prof] = cur;
-        this.renderSubtagBar();
-        this.saveSettings();
-        this.resetDrillSession();
-      });
-      this.subtagChipsEl.appendChild(btn);
-    });
+    if (!this.profileDropdownEl) return;
+    this.profileDropdownEl.innerHTML = "";
 
-    if (this.btnSubtagClearEl) {
-      const hasSel = selected.length > 0;
-      this.btnSubtagClearEl.disabled = !hasSel;
-      this.btnSubtagClearEl.classList.toggle("is-clearable", hasSel);
-      this.btnSubtagClearEl.textContent = getText(
-        lang,
-        hasSel ? "subtagClearBtn" : "subtagHintRandom"
-      );
+    const topDefs = [
+      { key: "mixed", label: t("profileMixed") },
+      { key: "solo", label: t("profileSolo") },
+      { key: "ava_7v7", label: t("profileAva7v7") },
+      { key: "gank", label: t("profileGank") },
+    ];
+
+    for (const def of topDefs) {
+      const subTags = PROFILE_SUBTAGS[def.key] || [];
+      const hasSub = subTags.length > 0;
+      const isSelectedTop = prof === def.key;
+      const selectedChild = isSelectedTop ? activeSub : null;
+
+      const itemEl = document.createElement("div");
+      itemEl.className = hasSub ? "ao-cascade-item has-sub" : "ao-cascade-item";
+
+      const rowBtn = document.createElement("button");
+      rowBtn.type = "button";
+      rowBtn.role = "menuitem";
+      rowBtn.className = "ao-cascade-row";
+      rowBtn.classList.toggle("is-active", isSelectedTop);
+
+      const checkSpan = document.createElement("span");
+      checkSpan.className = "ao-cascade-check";
+      checkSpan.textContent = isSelectedTop && !selectedChild ? "✓" : "";
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "ao-cascade-label";
+      labelSpan.textContent = def.label;
+      if (hasSub) {
+        const hintSpan = document.createElement("span");
+        hintSpan.className = "ao-cascade-hint";
+        hintSpan.textContent = `(${t("menuRandomHint")})`;
+        labelSpan.appendChild(hintSpan);
+      }
+
+      rowBtn.append(checkSpan, labelSpan);
+      if (hasSub) {
+        const arrowSpan = document.createElement("span");
+        arrowSpan.className = "ao-cascade-arrow";
+        arrowSpan.setAttribute("aria-hidden", "true");
+        arrowSpan.textContent = ">";
+        rowBtn.appendChild(arrowSpan);
+      }
+      rowBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.selectProfileOption(def.key, null);
+      });
+      itemEl.appendChild(rowBtn);
+
+      if (hasSub) {
+        const subMenuEl = document.createElement("div");
+        subMenuEl.className = "ao-cascade-submenu";
+        subMenuEl.setAttribute("role", "menu");
+
+        for (const tag of subTags) {
+          const childBtn = document.createElement("button");
+          childBtn.type = "button";
+          childBtn.role = "menuitem";
+          childBtn.className = "ao-cascade-row";
+          const isChildActive = isSelectedTop && selectedChild === tag;
+          childBtn.classList.toggle("is-active", isChildActive);
+
+          const cCheck = document.createElement("span");
+          cCheck.className = "ao-cascade-check";
+          cCheck.textContent = isChildActive ? "✓" : "";
+
+          const cLabel = document.createElement("span");
+          cLabel.className = "ao-cascade-label";
+          cLabel.textContent = getSubtagLabel(lang, tag);
+
+          childBtn.append(cCheck, cLabel);
+          childBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.selectProfileOption(def.key, tag);
+          });
+          subMenuEl.appendChild(childBtn);
+        }
+        itemEl.appendChild(subMenuEl);
+      }
+
+      this.profileDropdownEl.appendChild(itemEl);
     }
   }
 
@@ -791,7 +870,9 @@ class AlbionLootApp {
     window.addEventListener("keydown", (e) => {
       if (e.target.tagName === "INPUT") return;
       if (e.key === "Escape") {
-        if (this.pendingDestroy) {
+        if (this.profileMenuWrapEl?.classList.contains("is-open")) {
+          this.closeProfileMenu();
+        } else if (this.pendingDestroy) {
           this.confirmDestroy(false);
         } else if (this.metrics.isPaused) {
           this.togglePause(false);

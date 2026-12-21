@@ -211,6 +211,138 @@ html, body {
   cursor: not-allowed;
 }
 
+/* 级联下拉菜单（羊皮纸主菜单 + 悬停右侧 > 子菜单） */
+.ao-cascade-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ao-cascade-trigger {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  max-width: 204px;
+}
+
+.ao-cascade-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ao-cascade-menu,
+.ao-cascade-submenu {
+  min-width: 164px;
+  padding: 4px 0;
+  border-radius: 8px;
+  border: 2px solid #4a3220;
+  background: linear-gradient(180deg, #ecd4b2 0%, #d8b791 55%, #c8a37c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 230, 0.72),
+    0 10px 26px rgba(0, 0, 0, 0.72);
+}
+
+.ao-cascade-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 80;
+  display: none;
+}
+
+.ao-cascade-wrap.is-open .ao-cascade-menu {
+  display: block;
+}
+
+.ao-cascade-item {
+  position: relative;
+}
+
+.ao-cascade-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 11px;
+  border: none;
+  background: transparent;
+  color: #2f1b0d;
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ao-cascade-row:hover,
+.ao-cascade-item.has-sub:hover > .ao-cascade-row {
+  background: rgba(98, 56, 18, 0.22);
+  color: #190c04;
+}
+
+.ao-cascade-row.is-active {
+  background: rgba(140, 86, 22, 0.26);
+  font-weight: 700;
+  color: #1c0e04;
+}
+
+.ao-cascade-check {
+  display: inline-block;
+  width: 13px;
+  font-size: 11px;
+  color: #6e3d0c;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.ao-cascade-label {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ao-cascade-hint {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6b4826;
+  opacity: 0.85;
+}
+
+.ao-cascade-arrow {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #5b3818;
+  line-height: 1;
+}
+
+.ao-cascade-submenu {
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  margin-left: 2px;
+  min-width: 152px;
+  z-index: 85;
+  display: none;
+}
+
+.ao-cascade-submenu::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+}
+
+.ao-cascade-item.has-sub:hover > .ao-cascade-submenu,
+.ao-cascade-item.has-sub:focus-within > .ao-cascade-submenu {
+  display: block;
+}
+
 .tb-divider {
   width: 2px;
   height: 28px;
@@ -596,100 +728,10 @@ html[lang="en"] .hud-select {
 .usage-hint {
   position: absolute;
   left: 14px;
-  top: calc(var(--topbar-h) + 8px);
+  top: calc(var(--topbar-h) + 12px);
   font-size: 12px;
   color: rgba(235, 224, 206, 0.58);
   pointer-events: none;
-}
-
-.subtag-bar {
-  position: fixed;
-  left: 50%;
-  top: calc(var(--topbar-h) + 34px);
-  transform: translateX(-54%);
-  z-index: 35;
-  display: none;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(42, 45, 52, 0.94) 0%, rgba(21, 22, 26, 0.94) 100%);
-  border: 1.5px solid #6f5226;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 4px 14px rgba(0, 0, 0, 0.65);
-}
-
-.subtag-bar.is-visible {
-  display: flex;
-}
-
-.subtag-bar-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: #b99a66;
-  white-space: nowrap;
-}
-
-.subtag-chips {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.subtag-chip {
-  height: 22px;
-  padding: 0 10px;
-  border-radius: 11px;
-  border: 1px solid #59462c;
-  background: rgba(34, 36, 42, 0.9);
-  color: #cfc3ad;
-  font-family: var(--ui-font);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 120ms ease;
-  white-space: nowrap;
-}
-
-.subtag-chip:hover {
-  border-color: #c89a47;
-  color: #fff0cc;
-}
-
-.subtag-chip.is-active {
-  background: linear-gradient(180deg, #f3d79e 0%, #d4a664 55%, #b17d3b 100%);
-  border-color: #4a3016;
-  color: #2b1809;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 250, 232, 0.75),
-    0 0 8px rgba(233, 181, 79, 0.4);
-}
-
-.subtag-status-chip {
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 10px;
-  border: 1px dashed rgba(185, 154, 102, 0.45);
-  background: transparent;
-  color: #a99573;
-  font-family: var(--ui-font);
-  font-size: 10.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: default;
-}
-
-.subtag-status-chip.is-clearable {
-  border-style: solid;
-  border-color: rgba(233, 181, 79, 0.55);
-  color: #f2cf83;
-  cursor: pointer;
-}
-
-.subtag-status-chip.is-clearable:hover {
-  filter: brightness(1.16);
 }
 
 .usage-hint b {
