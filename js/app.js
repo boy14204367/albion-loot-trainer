@@ -14,6 +14,10 @@ import { MetricsTracker } from "./metrics.js";
 const SETTINGS_KEY = "albion_loot_settings_v1";
 const BACKPACK_CAPACITY = 48; // 固定 4 列 x 12 行
 const TIME_LIMIT_STEPS = [3, 5, 10, 0];
+const NEXT_BAG_BUFFER_SIZE = 2;
+const ICON_RETENTION_LIMIT = 240;
+const PRELOAD_WAIT_CAP_MS = 240;
+const INITIAL_PRELOAD_WAIT_CAP_MS = 450;
 
 const DEFAULT_SETTINGS = {
   lang: "zh", // zh | en
@@ -104,6 +108,14 @@ class AlbionLootApp {
     this.autoNextTimer = null;
     this.pendingAutoNextOnResume = false;
     this.gradeBurstTimer = null;
+
+    this.decodedIcons = new Set();
+    this.inflightIcons = new Map();
+    this.iconRetention = new Map();
+    this.nextBagQueue = [];
+    this.spawnSeq = 0;
+    this.isSwitchingBag = false;
+    this.currentLoadoutPresetKey = null;
 
     this.cacheDom();
     this.init();
@@ -252,7 +264,7 @@ class AlbionLootApp {
       backpackPanelEl: this.bpPanelEl,
       getThresholdPx: () => this.settings.dragThresholdPx * this.settings.hudScale,
       isModalOpen: () => Boolean(this.pendingDestroy) || this.metrics.isPaused,
-      isLootLocked: () => this.roundLocked || this.waitingMosaicClick,
+      isLootLocked: () => this.roundLocked || this.waitingMosaicClick || this.isSwitchingBag,
       callbacks: {
         onEmptyClick: (zone, idx, el, x, y) => this.handleEmptyClick(zone, idx, el, x, y),
         onPressStart: (zone, idx, el) => this.handlePressStart(zone, idx, el),
@@ -265,7 +277,8 @@ class AlbionLootApp {
     });
 
     this.renderBackpack();
-    this.spawnNextBag(true);
+    this.preloadStaticAssets();
+    await this.spawnNextBag(true);
     this.startMetricsLoop();
   }
 
@@ -429,7 +442,9 @@ class AlbionLootApp {
       this.lootScrollSync?.syncThumb();
       this.bpScrollSync?.syncThumb();
     });
-    bindRange("set-trash", "val-trash", "trashRate", (v) => `${Math.round(v * 100)}%`);
+    bindRange("set-trash", "val-trash", "trashRate", (v) => `${Math.round(v * 100)}%`, () => {
+      this.invalidateBagQueue();
+    });
     bindRange("set-volume", "val-volume", "soundVolume", (v) => `${Math.round(v * 100)}%`, (v) => {
       this.sound.setVolume(v);
     });
@@ -951,20 +966,203 @@ class AlbionLootApp {
     if (!this.roundLocked) this.metrics.expandRoundBpCap(BACKPACK_CAPACITY);
   }
 
-  applyPlayerLoadout(profileKey) {
-    if (!this.generator) return;
-    const presetKey =
+  resolveLoadoutPresetKey(profileKey) {
+    if (
       profileKey === "group_7v7" ||
       profileKey === "ava_7v7" ||
       profileKey === "ava_chest" ||
       profileKey === "ava_fight"
-        ? "group_7v7"
-        : profileKey === "gank" ||
-            String(profileKey || "").startsWith("gank_") ||
-            profileKey === "hauler_budget" ||
-            profileKey === "hauler_gucci"
-          ? "gank"
-          : "solo_1v1";
+    ) {
+      return "group_7v7";
+    }
+    if (
+      profileKey === "gank" ||
+      String(profileKey || "").startsWith("gank_") ||
+      profileKey === "hauler_budget" ||
+      profileKey === "hauler_gucci"
+    ) {
+      return "gank";
+    }
+    return "solo_1v1";
+  }
+
+  retainDecodedImage(url, img) {
+    if (this.iconRetention.has(url)) {
+      this.iconRetention.delete(url);
+    }
+    this.iconRetention.set(url, img);
+    if (this.iconRetention.size > ICON_RETENTION_LIMIT) {
+      const oldestKey = this.iconRetention.keys().next().value;
+      if (oldestKey !== undefined) this.iconRetention.delete(oldestKey);
+    }
+  }
+
+  preloadIconUrl(url, fallbackUrl = null) {
+    if (!url) return Promise.resolve();
+    if (this.decodedIcons.has(url)) {
+      const cachedImg = this.iconRetention.get(url);
+      if (cachedImg) this.retainDecodedImage(url, cachedImg);
+      return Promise.resolve();
+    }
+    if (this.inflightIcons.has(url)) {
+      return this.inflightIcons.get(url);
+    }
+
+    const promise = new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = "async";
+      let triedFallback = false;
+      let decodingStarted = false;
+      let settled = false;
+
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        this.inflightIcons.delete(url);
+        if (ok) {
+          this.decodedIcons.add(url);
+          this.retainDecodedImage(url, img);
+        }
+        resolve();
+      };
+
+      const finishDecode = () => {
+        if (decodingStarted || settled) return;
+        decodingStarted = true;
+        if (typeof img.decode === "function") {
+          img.decode().then(
+            () => done(true),
+            () => done(true)
+          );
+        } else {
+          done(true);
+        }
+      };
+
+      img.onload = finishDecode;
+      img.onerror = () => {
+        if (!triedFallback && fallbackUrl && fallbackUrl !== url) {
+          triedFallback = true;
+          decodingStarted = false;
+          img.src = fallbackUrl;
+          return;
+        }
+        done(false);
+      };
+
+      img.src = url;
+      if (img.complete) {
+        if (img.naturalWidth > 0) finishDecode();
+        else done(false);
+      }
+    });
+
+    this.inflightIcons.set(url, promise);
+    return promise;
+  }
+
+  preloadLoadoutPreset(presetKey) {
+    if (!this.generator) return Promise.resolve();
+    const preset = PLAYER_LOADOUT_PRESETS[presetKey];
+    if (!preset) return Promise.resolve();
+    const tasks = [];
+    for (const spec of Object.values(preset)) {
+      if (!spec) continue;
+      const tpl = this.generator.getById(spec.id);
+      if (!tpl) continue;
+      const icon = tpl.hasQuality
+        ? (tpl.qualityIcons && tpl.qualityIcons["4"]) || tpl.localIcon
+        : tpl.localIcon;
+      if (icon) tasks.push(this.preloadIconUrl(icon, tpl.cdnIcon));
+    }
+    return Promise.all(tasks);
+  }
+
+  preloadStaticAssets() {
+    for (let t = 2; t <= 8; t++) {
+      this.preloadIconUrl(`assets/trash/T${t}_TRASH.png`);
+    }
+    this.preloadIconUrl("assets/ui/slot_empty_loot.png");
+    this.preloadIconUrl("assets/ui/slot_empty_bp.png");
+    for (const presetKey of Object.keys(PLAYER_LOADOUT_PRESETS)) {
+      this.preloadLoadoutPreset(presetKey);
+    }
+  }
+
+  getGenConfigKey() {
+    const subs = (this.settings.subTagsByProfile?.[this.settings.profile] || []).join(",");
+    return `${this.settings.mode}|${this.settings.profile}|${subs}|${this.settings.trashRate}`;
+  }
+
+  createPreparedBag() {
+    const key = this.getGenConfigKey();
+    const lootData = this.generator.generate({
+      mode: this.settings.mode,
+      profile: this.settings.profile,
+      subTags: this.settings.subTagsByProfile?.[this.settings.profile] || [],
+      trashRate: this.settings.trashRate,
+      minItems: 10,
+      maxItemsOverride: 0,
+    });
+
+    const firstFoldMap = new Map();
+    const restMap = new Map();
+    lootData.slots.forEach((it, idx) => {
+      if (!it || !it.icon) return;
+      if (idx < 16) {
+        if (!firstFoldMap.has(it.icon)) firstFoldMap.set(it.icon, it.fallbackIcon || null);
+      } else if (!firstFoldMap.has(it.icon) && !restMap.has(it.icon)) {
+        restMap.set(it.icon, it.fallbackIcon || null);
+      }
+    });
+
+    const loadoutProfile = lootData.mode === "pvp" ? lootData.profile : this.settings.profile;
+    const presetKey = this.resolveLoadoutPresetKey(loadoutProfile);
+    const firstFoldTasks = [];
+    for (const [url, fb] of firstFoldMap.entries()) {
+      firstFoldTasks.push(this.preloadIconUrl(url, fb));
+    }
+    firstFoldTasks.push(this.preloadLoadoutPreset(presetKey));
+
+    for (const [url, fb] of restMap.entries()) {
+      this.preloadIconUrl(url, fb);
+    }
+
+    const entry = {
+      key,
+      lootData,
+      ready: false,
+      firstFoldReady: null,
+    };
+    entry.firstFoldReady = Promise.all(firstFoldTasks).then(() => {
+      entry.ready = true;
+    });
+    return entry;
+  }
+
+  refillBagQueue() {
+    if (!this.generator) return;
+    const currentKey = this.getGenConfigKey();
+    this.nextBagQueue = this.nextBagQueue.filter((entry) => entry.key === currentKey);
+    while (this.nextBagQueue.length < NEXT_BAG_BUFFER_SIZE) {
+      this.nextBagQueue.push(this.createPreparedBag());
+    }
+  }
+
+  invalidateBagQueue() {
+    this.nextBagQueue = [];
+    if (this.generator) {
+      this.refillBagQueue();
+    }
+  }
+
+  applyPlayerLoadout(profileKey) {
+    if (!this.generator) return;
+    const presetKey = this.resolveLoadoutPresetKey(profileKey);
+    if (this.currentLoadoutPresetKey === presetKey && Object.keys(this.playerLoadout).length > 0) {
+      return;
+    }
+    this.currentLoadoutPresetKey = presetKey;
     const preset = PLAYER_LOADOUT_PRESETS[presetKey];
 
     const buildPresetSlot = (spec) => {
@@ -1036,11 +1234,46 @@ class AlbionLootApp {
     });
   }
 
-  spawnNextBag(isReset) {
+  async spawnNextBag(isReset) {
     if (!this.generator) return;
     clearTimeout(this.autoNextTimer);
     this.autoNextTimer = null;
     this.pendingAutoNextOnResume = false;
+    const seq = ++this.spawnSeq;
+    const currentKey = this.getGenConfigKey();
+
+    let entry = null;
+    while (this.nextBagQueue.length > 0) {
+      const candidate = this.nextBagQueue.shift();
+      if (candidate.key === currentKey) {
+        entry = candidate;
+        break;
+      }
+    }
+    if (!entry) {
+      entry = this.createPreparedBag();
+    }
+
+    if (entry.ready) {
+      this.isSwitchingBag = false;
+      this.commitSpawnedBag(entry.lootData, isReset);
+      requestAnimationFrame(() => this.refillBagQueue());
+      return;
+    }
+
+    this.isSwitchingBag = true;
+    const waitCapMs = isReset ? INITIAL_PRELOAD_WAIT_CAP_MS : PRELOAD_WAIT_CAP_MS;
+    await Promise.race([
+      entry.firstFoldReady,
+      new Promise((resolve) => setTimeout(resolve, waitCapMs)),
+    ]);
+    if (seq !== this.spawnSeq) return;
+    this.isSwitchingBag = false;
+    this.commitSpawnedBag(entry.lootData, isReset);
+    requestAnimationFrame(() => this.refillBagQueue());
+  }
+
+  commitSpawnedBag(lootData, isReset) {
     this.roundLocked = false;
     this.roundLockReason = null;
     this.lootPanelEl?.classList.remove("is-round-locked");
@@ -1057,14 +1290,7 @@ class AlbionLootApp {
       this.clearBackpack();
     }
 
-    this.lootData = this.generator.generate({
-      mode: this.settings.mode,
-      profile: this.settings.profile,
-      subTags: this.settings.subTagsByProfile?.[this.settings.profile] || [],
-      trashRate: this.settings.trashRate,
-      minItems: 10,
-      maxItemsOverride: 0,
-    });
+    this.lootData = lootData;
 
     const limitSec = this.settings.timeLimitSec || 0;
     const needMosaic = limitSec > 0 && !this.timedSessionArmed;
@@ -1172,6 +1398,7 @@ class AlbionLootApp {
     if (item.isTrash) el.classList.add("is-trash");
 
     const img = document.createElement("img");
+    img.decoding = zone === "loot" && idx < 16 ? "sync" : "async";
     img.src = item.icon;
     img.alt = item.nameZh;
     img.draggable = false;
@@ -1739,6 +1966,7 @@ class AlbionLootApp {
   }
 
   updateTimerBar() {
+    if (this.isSwitchingBag) return;
     if (!this.lootTimerWrapEl) return;
     const limitSec = this.settings.timeLimitSec || 0;
     if (limitSec <= 0) {

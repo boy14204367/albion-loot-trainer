@@ -1,3 +1,13 @@
 [build]
   publish = "_site"
-  command = "node -e \"const fs=require('fs');fs.rmSync('_site',{recursive:true,force:true});fs.mkdirSync('_site');for(const f of ['index.html','catalog.html','css','js','data','assets'])fs.cpSync(f,'_site/'+f,{recursive:true});\""
+  command = "node -e \"const fs=require('fs');fs.rmSync('_site',{recursive:true,force:true});fs.mkdirSync('_site');for(const f of ['index.html','catalog.html','_headers','css','js','data','assets'])fs.cpSync(f,'_site/'+f,{recursive:true});\""
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"

@@ -57,4 +57,5 @@ jobs:
             exit 0
           fi
           rm -f _site/.nojekyll
+          cp _headers _site/_headers
           npx --yes netlify-cli deploy --prod --no-build --dir=_site --message "Sync from GitHub Actions (${GITHUB_SHA::7})"

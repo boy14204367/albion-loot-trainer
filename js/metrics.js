@@ -441,12 +441,12 @@ export class MetricsTracker {
     // 1. 分段线性手速分 (0..400)
     const speedAnchors = [
       [0, 0],
-      [1.5, 68],
-      [2.5, 140],
-      [3.3, 208],
-      [4.1, 284],
-      [4.9, 356],
-      [5.5, 400],
+      [1.2, 64],
+      [2.0, 140],
+      [2.8, 224],
+      [3.5, 296],
+      [4.2, 360],
+      [4.8, 400],
     ];
     let speedScore = 400;
     for (let i = 1; i < speedAnchors.length; i++) {
@@ -492,7 +492,7 @@ export class MetricsTracker {
     const rawStability = driftScore + holdScore;
 
     // 防止只捡 1~2 件极慢操作凭 0 失误刷高分
-    const tempoFactor = Math.max(0.25, Math.min(1, effRate / 2.4));
+    const tempoFactor = Math.max(0.25, Math.min(1, effRate / 2.2));
     const priorityScore = rawPriority * tempoFactor;
     const precisionScore = rawPrecision * tempoFactor;
     const stabilityScore = rawStability * tempoFactor;

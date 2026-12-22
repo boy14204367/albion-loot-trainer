@@ -72,6 +72,11 @@ try {
       } else {
         $ext = [System.IO.Path]::GetExtension($fullPath).ToLowerInvariant()
         $res.ContentType = if ($mimeTypes.ContainsKey($ext)) { $mimeTypes[$ext] } else { "application/octet-stream" }
+        if (@(".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".wav", ".ico") -contains $ext) {
+          $res.AddHeader("Cache-Control", "public, max-age=86400")
+        } else {
+          $res.AddHeader("Cache-Control", "no-cache")
+        }
         $bytes = [System.IO.File]::ReadAllBytes($fullPath)
         $res.StatusCode = 200
         $res.ContentLength64 = $bytes.Length
